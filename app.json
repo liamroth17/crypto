@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Stock Dashboard",
+    "slug": "stock-dashboard",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0D1117"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.stockdashboard.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0D1117"
+      },
+      "package": "com.stockdashboard.app"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
