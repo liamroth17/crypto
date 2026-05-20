@@ -14,10 +14,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, borderRadius } from '../theme';
 import { PortfolioContext } from '../context/PortfolioContext';
-import { stocksBySymbol } from '../data/mockStocks';
+import { useRealtime } from '../context/RealtimeContext';
 
 export default function AddHoldingModal({ visible, onClose }) {
   const { addHolding } = useContext(PortfolioContext);
+  const { stocks: liveStocks } = useRealtime();
   const [symbol, setSymbol] = useState('');
   const [shares, setShares] = useState('');
   const [avgPrice, setAvgPrice] = useState('');
@@ -27,7 +28,7 @@ export default function AddHoldingModal({ visible, onClose }) {
     const upper = text.toUpperCase().trim();
     setSymbol(upper);
     if (upper.length > 0) {
-      const filtered = Object.values(stocksBySymbol)
+      const filtered = Object.values(liveStocks)
         .filter(s => s.symbol.startsWith(upper) || s.name.toUpperCase().includes(upper))
         .slice(0, 5);
       setSuggestions(filtered);
@@ -50,7 +51,7 @@ export default function AddHoldingModal({ visible, onClose }) {
     if (isNaN(sharesNum) || sharesNum <= 0) return Alert.alert('Error', 'Enter a valid number of shares.');
     if (isNaN(priceNum) || priceNum <= 0) return Alert.alert('Error', 'Enter a valid average price.');
 
-    const stock = stocksBySymbol[symbol];
+    const stock = liveStocks[symbol];
     addHolding({
       symbol,
       name: stock ? stock.name : symbol,
@@ -69,7 +70,7 @@ export default function AddHoldingModal({ visible, onClose }) {
   };
 
   const costBasis = parseFloat(shares) * parseFloat(avgPrice);
-  const currentStock = stocksBySymbol[symbol];
+  const currentStock = liveStocks[symbol];
   const currentValue = currentStock ? parseFloat(shares) * currentStock.price : null;
   const canSave = symbol && shares && avgPrice;
 

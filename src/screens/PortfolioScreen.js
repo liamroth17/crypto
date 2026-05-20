@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, borderRadius, ALLOCATION_COLORS } from '../theme';
 import { PortfolioContext } from '../context/PortfolioContext';
-import { stocksBySymbol } from '../data/mockStocks';
+import { useRealtime } from '../context/RealtimeContext';
 import AddHoldingModal from '../components/AddHoldingModal';
 
 const { width: W } = Dimensions.get('window');
@@ -31,11 +31,12 @@ function fmtPct(v) {
 
 export default function PortfolioScreen() {
   const { holdings, removeHolding } = useContext(PortfolioContext);
+  const { stocks } = useRealtime();
   const [showModal, setShowModal] = useState(false);
 
   const totals = holdings.reduce(
     (acc, h) => {
-      const s = stocksBySymbol[h.symbol];
+      const s = stocks[h.symbol];
       const cur = s ? s.price : h.avgPrice;
       const curVal = cur * h.shares;
       const cost = h.avgPrice * h.shares;
@@ -61,7 +62,6 @@ export default function PortfolioScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>My Portfolio</Text>
         <TouchableOpacity style={styles.addBtn} onPress={() => setShowModal(true)}>
@@ -109,7 +109,7 @@ export default function PortfolioScreen() {
             <View style={styles.card}>
               <View style={styles.allocBar}>
                 {holdings.map((h, i) => {
-                  const s = stocksBySymbol[h.symbol];
+                  const s = stocks[h.symbol];
                   const val = (s ? s.price : h.avgPrice) * h.shares;
                   const frac = totals.value > 0 ? val / totals.value : 0;
                   return (
@@ -125,7 +125,7 @@ export default function PortfolioScreen() {
               </View>
               <View style={styles.allocLegend}>
                 {holdings.map((h, i) => {
-                  const s = stocksBySymbol[h.symbol];
+                  const s = stocks[h.symbol];
                   const val = (s ? s.price : h.avgPrice) * h.shares;
                   const pct = totals.value > 0 ? (val / totals.value) * 100 : 0;
                   return (
@@ -143,7 +143,7 @@ export default function PortfolioScreen() {
             <Text style={styles.sectionTitle}>Holdings</Text>
             <View style={styles.card}>
               {holdings.map((h, i) => {
-                const s = stocksBySymbol[h.symbol];
+                const s = stocks[h.symbol];
                 const cur = s ? s.price : h.avgPrice;
                 const curVal = cur * h.shares;
                 const cost = h.avgPrice * h.shares;
@@ -166,9 +166,7 @@ export default function PortfolioScreen() {
                       </View>
                       <View style={styles.holdingMid}>
                         <Text style={styles.holdingSym}>{h.symbol}</Text>
-                        <Text style={styles.holdingName} numberOfLines={1}>
-                          {h.name}
-                        </Text>
+                        <Text style={styles.holdingName} numberOfLines={1}>{h.name}</Text>
                         <Text style={styles.holdingDetail}>
                           {h.shares} sh @ ${h.avgPrice.toFixed(2)}
                         </Text>

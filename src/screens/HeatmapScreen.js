@@ -12,7 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, typography, borderRadius } from '../theme';
-import { sectorData, stocksBySymbol } from '../data/mockStocks';
+import { sectorData } from '../data/mockStocks';
+import { useRealtime } from '../context/RealtimeContext';
 
 const { width: W } = Dimensions.get('window');
 const TILE_GAP = spacing.xs;
@@ -20,7 +21,6 @@ const TILES_PER_ROW = 4;
 const TILE_W = (W - spacing.md * 2 - spacing.md * 2 - TILE_GAP * (TILES_PER_ROW - 1)) / TILES_PER_ROW;
 
 const PERIODS = ['1D', '1W', '1M', '3M', '1Y'];
-
 const PERIOD_MULT = { '1D': 1, '1W': 4.2, '1M': 18, '3M': 42, '1Y': 130 };
 
 const LEGEND = [
@@ -52,7 +52,7 @@ function seedRandom(str) {
 export default function HeatmapScreen() {
   const [period, setPeriod] = useState('1D');
   const [detail, setDetail] = useState(null);
-
+  const { stocks } = useRealtime();
   const mult = PERIOD_MULT[period];
 
   const adjustedSectors = useMemo(() =>
@@ -60,18 +60,17 @@ export default function HeatmapScreen() {
       ...sector,
       adjPct: sector.changePercent * mult,
       stocks: sector.stocks.map(sym => {
-        const s = stocksBySymbol[sym];
+        const s = stocks[sym];
         if (!s) return null;
         const adjPct = s.changePercent * mult * seedRandom(sym + period);
         return { ...s, adjPct };
       }).filter(Boolean),
     })),
-    [period]
+    [period, stocks]
   );
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Header */}
       <View style={styles.header}>
         <View>
           <Text style={styles.title}>Market Heatmap</Text>
@@ -79,7 +78,6 @@ export default function HeatmapScreen() {
         </View>
       </View>
 
-      {/* Period Selector */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -96,7 +94,6 @@ export default function HeatmapScreen() {
         ))}
       </ScrollView>
 
-      {/* Legend */}
       <View style={styles.legend}>
         {LEGEND.map(l => (
           <View key={l.label} style={styles.legendItem}>
@@ -106,7 +103,6 @@ export default function HeatmapScreen() {
         ))}
       </View>
 
-      {/* Heatmap Grid */}
       <ScrollView showsVerticalScrollIndicator={false}>
         {adjustedSectors.map(sector => (
           <View key={sector.name} style={styles.sectorBlock}>
@@ -115,10 +111,7 @@ export default function HeatmapScreen() {
               { backgroundColor: heatColor(sector.adjPct) + '44' },
             ]}>
               <Text style={styles.sectorName}>{sector.name}</Text>
-              <View style={[
-                styles.sectorBadge,
-                { backgroundColor: heatColor(sector.adjPct) },
-              ]}>
+              <View style={[styles.sectorBadge, { backgroundColor: heatColor(sector.adjPct) }]}>
                 <Text style={styles.sectorBadgeTxt}>
                   {sector.adjPct >= 0 ? '+' : ''}{sector.adjPct.toFixed(2)}%
                 </Text>
@@ -145,7 +138,6 @@ export default function HeatmapScreen() {
         <View style={{ height: spacing.xl }} />
       </ScrollView>
 
-      {/* Detail Modal */}
       <Modal visible={!!detail} transparent animationType="fade" onRequestClose={() => setDetail(null)}>
         <Pressable style={styles.modalBg} onPress={() => setDetail(null)}>
           {detail && (
@@ -173,10 +165,7 @@ export default function HeatmapScreen() {
                 valueColor={detail.changePercent >= 0 ? colors.gain.text : colors.loss.text}
               />
               <DetailRow label="Sector" value={detail.sector} />
-              <DetailRow
-                label="Market Cap"
-                value={`$${(detail.marketCap / 1e9).toFixed(0)}B`}
-              />
+              <DetailRow label="Market Cap" value={`$${(detail.marketCap / 1e9).toFixed(0)}B`} />
               <DetailRow label="Volume" value={detail.volume} last />
             </Pressable>
           )}

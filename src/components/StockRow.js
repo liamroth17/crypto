@@ -1,12 +1,32 @@
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Animated, StyleSheet } from 'react-native';
 import { colors, spacing, typography, borderRadius } from '../theme';
 
 export default function StockRow({ stock, showDivider }) {
   const isPos = stock.changePercent >= 0;
+  const flashAnim = useRef(new Animated.Value(0)).current;
+  const prevPriceRef = useRef(stock.price);
+  const [flashColor, setFlashColor] = useState('transparent');
+
+  useEffect(() => {
+    if (stock.price !== prevPriceRef.current) {
+      const up = stock.price > prevPriceRef.current;
+      prevPriceRef.current = stock.price;
+      setFlashColor(up ? 'rgba(46,160,67,0.28)' : 'rgba(198,40,40,0.28)');
+      flashAnim.setValue(1);
+      Animated.timing(flashAnim, {
+        toValue: 0,
+        duration: 900,
+        useNativeDriver: true,
+      }).start();
+    }
+  }, [stock.price]);
 
   return (
     <View style={[styles.row, showDivider && styles.divider]}>
+      <Animated.View
+        style={[StyleSheet.absoluteFill, { backgroundColor: flashColor, opacity: flashAnim }]}
+      />
       <View style={styles.left}>
         <Text style={styles.symbol}>{stock.symbol}</Text>
         <Text style={styles.name} numberOfLines={1}>{stock.name}</Text>

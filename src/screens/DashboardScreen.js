@@ -1,17 +1,20 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
   ScrollView,
   StyleSheet,
   RefreshControl,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, spacing, typography, borderRadius } from '../theme';
-import { marketIndices, keyMetrics, stocksBySymbol, sectorData } from '../data/mockStocks';
+import { keyMetrics, sectorData } from '../data/mockStocks';
+import { useRealtime } from '../context/RealtimeContext';
 import IndexCard from '../components/IndexCard';
 import MetricCard from '../components/MetricCard';
 import StockRow from '../components/StockRow';
+import LiveTicker from '../components/LiveTicker';
 
 function getGreeting() {
   const h = new Date().getHours();
@@ -28,41 +31,59 @@ function isMarketOpen() {
   return etHour >= 9.5 && etHour < 16;
 }
 
-function withVariance(stocks) {
-  return Object.fromEntries(
-    Object.entries(stocks).map(([sym, s]) => {
-      const v = (Math.random() - 0.5) * 0.003;
-      const newPrice = +(s.price * (1 + v)).toFixed(2);
-      const diff = newPrice - s.price;
-      const newChange = +(s.change + diff).toFixed(2);
-      const newPct = +((newChange / (s.price - s.change)) * 100).toFixed(2);
-      return [sym, { ...s, price: newPrice, change: newChange, changePercent: newPct }];
-    })
-  );
-}
-
 function getMovers(stocks, n = 5) {
   const list = Object.values(stocks).sort((a, b) => b.changePercent - a.changePercent);
   return { gainers: list.slice(0, n), losers: list.slice(-n).reverse() };
 }
 
+function fmtTime(d) {
+  return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
 export default function DashboardScreen() {
-  const [stocks, setStocks] = useState(stocksBySymbol);
+  const { stocks, indices, lastUpdated } = useRealtime();
   const [refreshing, setRefreshing] = useState(false);
   const marketOpen = isMarketOpen();
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 0.2, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    setTimeout(() => {
-      setStocks(withVariance(stocksBySymbol));
-      setRefreshing(false);
-    }, 900);
+    setTimeout(() => setRefreshing(false), 700);
   }, []);
 
   const { gainers, losers } = getMovers(stocks);
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.greeting}>{getGreeting()}</Text>
+          <View style={styles.updatedRow}>
+            <Animated.View style={[styles.liveDot, { opacity: pulseAnim }]} />
+            <Text style={styles.updatedText}>Updated {fmtTime(lastUpdated)}</Text>
+          </View>
+        </View>
+        <View style={[styles.statusPill, { backgroundColor: marketOpen ? colors.gain.bg : colors.neutral.bg }]}>
+          <View style={[styles.statusDot, { backgroundColor: marketOpen ? colors.gain.text : colors.text.muted }]} />
+          <Text style={[styles.statusText, { color: marketOpen ? colors.gain.text : colors.text.muted }]}>
+            {marketOpen ? 'Open' : 'Closed'}
+          </Text>
+        </View>
+      </View>
+
+      {/* Live ticker tape */}
+      <LiveTicker stocks={stocks} />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -73,26 +94,10 @@ export default function DashboardScreen() {
           />
         }
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View>
-            <Text style={styles.greeting}>{getGreeting()}</Text>
-            <Text style={styles.dateText}>
-              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
-            </Text>
-          </View>
-          <View style={[styles.statusPill, { backgroundColor: marketOpen ? colors.gain.bg : colors.neutral.bg }]}>
-            <View style={[styles.statusDot, { backgroundColor: marketOpen ? colors.gain.text : colors.text.muted }]} />
-            <Text style={[styles.statusText, { color: marketOpen ? colors.gain.text : colors.text.muted }]}>
-              {marketOpen ? 'Open' : 'Closed'}
-            </Text>
-          </View>
-        </View>
-
         {/* Market Indices */}
         <SectionHeader title="Market Indices" />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hScroll}>
-          {marketIndices.map(idx => <IndexCard key={idx.symbol} index={idx} />)}
+          {indices.map(idx => <IndexCard key={idx.symbol} index={idx} />)}
         </ScrollView>
 
         {/* Key Metrics */}
@@ -175,17 +180,29 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
   },
   greeting: {
     fontSize: typography.xxl,
     fontWeight: '800',
     color: colors.text.primary,
   },
-  dateText: {
-    fontSize: typography.sm,
+  updatedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: 3,
+  },
+  liveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: colors.brand.blue,
+  },
+  updatedText: {
+    fontSize: typography.xs,
     color: colors.text.secondary,
-    marginTop: 2,
   },
   statusPill: {
     flexDirection: 'row',
