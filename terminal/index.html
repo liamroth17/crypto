@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTERM — Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Boot splash -->
+  <div id="boot">
+    <div class="big">B&nbsp;T&nbsp;E&nbsp;R&nbsp;M</div>
+    <div class="line" id="bootLines"></div>
+    <div>READY<span class="cursor">_</span></div>
+  </div>
+
+  <div id="app">
+    <!-- Command bar -->
+    <div id="topbar">
+      <div class="brand">BTERM <small>PROFESSIONAL</small></div>
+      <div id="cmdwrap">
+        <span id="cmdprompt">&gt;</span>
+        <input id="cmdline" autocomplete="off" spellcheck="false"
+               placeholder="Type a command (e.g. AAPL DES) and press GO / Enter — try HELP" />
+        <span class="go-hint">GO ⏎</span>
+      </div>
+      <div class="clock"><span class="lbl">LOCAL </span><span id="clock">--:--:--</span></div>
+    </div>
+
+    <!-- Function keys -->
+    <div id="fnbar"></div>
+
+    <!-- Panels -->
+    <div id="grid">
+      <section class="panel" id="p-monitor">
+        <div class="panel-hd"><span class="title">WEI · WORLD MONITOR</span><span class="sub" id="monSub">INDICES · FX</span></div>
+        <div class="panel-bd" id="monitorBody"></div>
+      </section>
+
+      <section class="panel" id="p-watch">
+        <div class="panel-hd"><span class="title">W · WATCHLIST</span><span class="sub" id="watchSub"></span></div>
+        <div class="panel-bd" id="watchBody"></div>
+      </section>
+
+      <section class="panel" id="p-quote">
+        <div class="panel-hd"><span class="title" id="quoteTitle">DES · SECURITY</span><span class="sub" id="quoteSub">load a ticker</span></div>
+        <div class="panel-bd" id="quoteBody"></div>
+      </section>
+
+      <section class="panel" id="p-chart">
+        <div class="panel-hd"><span class="title">GP · PRICE GRAPH</span><span class="sub chart-info" id="chartSub">intraday</span></div>
+        <div class="panel-bd" style="position:relative"><canvas id="chartCanvas"></canvas></div>
+      </section>
+
+      <section class="panel" id="p-news">
+        <div class="panel-hd"><span class="title">N · NEWS WIRE</span><span class="sub" id="newsSub">live</span></div>
+        <div class="panel-bd" id="newsBody"></div>
+      </section>
+    </div>
+
+    <!-- Pop-over output (HELP, messages) -->
+    <div id="output">
+      <div id="outHd"><span class="title" id="outTitle">OUTPUT</span><span id="outClose">✕ ESC</span></div>
+      <div id="outBd"></div>
+    </div>
+
+    <!-- Ticker tape -->
+    <div id="tape"><div id="tapeInner"></div></div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
