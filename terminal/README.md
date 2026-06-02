@@ -2,11 +2,48 @@
 
 A self-contained, browser-based market terminal in the classic Bloomberg
 aesthetic: amber-on-black, dense monospace panels, a keyboard-driven command
-line that uses `TICKER FUNCTION GO` mnemonics, a function-key bar, live
-(simulated) prices, an intraday graph, a news wire, and a scrolling ticker tape.
+line that uses `TICKER FUNCTION GO` mnemonics, a function-key bar, an intraday
+graph, a news wire, and a scrolling ticker tape.
 
-**No build step, no server, no network.** All market data is generated locally
-by a random-walk price engine, so it runs fully offline.
+**No build step, no server.** It runs straight from `index.html`.
+
+## Live market data (Finnhub)
+
+Paste a **free Finnhub API key** ([finnhub.io](https://finnhub.io/register))
+and the terminal streams **real** quotes, fundamentals, and news:
+
+- **Real-time prices** via Finnhub's WebSocket trade feed (US stocks, ETFs,
+  and crypto) plus REST `/quote` for open / high / low / prev-close baselines.
+- **Fundamentals** (name, market cap, P/E, beta, dividend yield, shares out)
+  from `/stock/profile2` and `/stock/metric` when you load a security.
+- **News** from Finnhub's general wire plus company-specific headlines, with
+  clickable source links (`↗`).
+
+Add the key three ways: click the **● SIM** status indicator (top-right),
+type `KEY` for the dialog, or `KEY <your-token>` to set it inline. It's stored
+only in your browser's `localStorage` and sent directly to Finnhub.
+
+**No key? It still runs** on a realistic local simulation (random-walk price
+engine), so the terminal is never blank. Type `SIM` to force simulation.
+
+### Free-tier notes (why some things are proxied)
+
+Finnhub's free tier does **not** stream raw indices or provide intraday candle
+history, so:
+
+- The **World Monitor** uses liquid **ETF proxies** — `SPY` (S&P 500),
+  `DIA` (Dow), `QQQ` (Nasdaq 100), `IWM` (Russell 2000), `TLT`, `HYG`, `EFA`,
+  `EEM`, `EWJ`, `VGK` — and FX/commodities via `UUP`, `FXE`, `FXY`, `GLD`,
+  `USO`, etc. These all stream live on the free tier.
+- Crypto maps to Binance pairs on Finnhub's socket (`BTC` → `BINANCE:BTCUSDT`).
+- The **intraday chart accrues from live ticks** (seeded from the real
+  prev-close → current move) since historical candles are paywalled.
+- Outside US market hours, stocks won't tick (no trades) — that's real
+  behaviour; crypto streams 24/7.
+
+> Because it's a browser app, data sources must send CORS headers. Finnhub
+> does; that's why it's used here (Yahoo/Google scraping is CORS-blocked).
+> All data is for demonstration — **not** for trading decisions.
 
 ## Run it
 
@@ -47,6 +84,8 @@ flexible. You can also click any table row, ticker-tape item, or news headline.
 | `SECT`             | Sector performance summary                      |
 | `N` / `NEWS`       | News wire (latest headlines)                    |
 | `TICKERS`          | List all available securities                   |
+| `KEY` / `KEY <t>`  | Enter/change Finnhub key for **live data**      |
+| `SIM`              | Switch to simulated data                        |
 | `CLR`              | Close the overlay                               |
 
 **Keyboard:** `↑`/`↓` recall command history, `ESC` closes overlays, and any
@@ -66,12 +105,13 @@ line runs the most common commands with a click.
 
 ```
 terminal/
-├── index.html        # layout & boot splash
+├── index.html        # layout, key modal & boot splash
 ├── css/styles.css    # the amber-on-black terminal theme
 └── js/
-    ├── data.js       # securities universe, indices, FX, news generators
-    └── app.js        # price engine, command parser, rendering, charts
+    ├── data.js       # universe, ETF-proxy indices/FX, symbol mappings
+    └── app.js        # live Finnhub feed, sim engine, commands, rendering, charts
 ```
 
-All data is simulated for demonstration purposes — it is **not** real market
-data and must not be used for trading decisions.
+Live data is provided by Finnhub when a key is supplied; otherwise the terminal
+uses a local simulation. Either way the data is for **demonstration only** and
+must not be used for trading decisions.

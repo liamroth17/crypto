@@ -22,6 +22,7 @@
   let history = [];                            // command history
   let histPos = -1;
   const news = [];                            // news feed
+  let Feed;                                    // live data feed (assigned below)
 
   // ---- DOM ----------------------------------------------------------
   const $ = (id) => document.getElementById(id);
@@ -262,17 +263,29 @@
   }
   function renderNews() {
     const body = $('newsBody');
-    body.innerHTML = news.map((nw) => {
+    body.innerHTML = news.map((nw, i) => {
       const hh = nw.time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-      return `<div class="news-item ${nw.fresh ? 'fresh' : ''}" data-t="${nw.ticker || ''}">
+      const tg = nw.ticker && U[nw.ticker] ? nw.ticker : '';
+      return `<div class="news-item ${nw.fresh ? 'fresh' : ''}" data-i="${i}" data-t="${tg}">
         <span class="nt">${hh}</span>
         <span class="src">${nw.src}</span>
         <span class="hl">${nw.text}</span>
-        ${nw.ticker ? `<span class="tg">${nw.ticker}</span>` : ''}
+        ${tg ? `<span class="tg">${tg}</span>` : ''}
+        ${nw.url ? '<span class="lk">↗</span>' : ''}
       </div>`;
     }).join('');
     body.querySelectorAll('.news-item').forEach((el) => {
-      el.addEventListener('click', () => { if (el.dataset.t) loadSecurity(el.dataset.t); });
+      el.addEventListener('click', (e) => {
+        const nw = news[+el.dataset.i];
+        // click the ↗ (or any item without a known ticker) opens the source
+        if (nw && nw.url && (e.target.classList.contains('lk') || !el.dataset.t)) {
+          window.open(nw.url, '_blank', 'noopener');
+        } else if (el.dataset.t) {
+          loadSecurity(el.dataset.t);
+        } else if (nw && nw.url) {
+          window.open(nw.url, '_blank', 'noopener');
+        }
+      });
     });
     news.forEach((n) => (n.fresh = false));
   }
@@ -281,7 +294,7 @@
   // RENDER: TICKER TAPE
   // =====================================================================
   function renderTape() {
-    const items = [...watchlist, 'SPX', 'INDU', 'CCMP', 'BTC', 'ETH', 'XOM', 'JPM'];
+    const items = [...watchlist, 'SPY', 'DIA', 'QQQ', 'BTC', 'ETH', 'XOM', 'JPM'];
     const seen = new Set();
     const html = items.map((t) => {
       if (seen.has(t)) return ''; seen.add(t);
@@ -304,6 +317,7 @@
     if (!U[t]) return false;
     active = t;
     renderQuote(); renderChart(); renderWatch();
+    if (Feed && Feed.mode === 'live') Feed.onActive(t);
     return true;
   }
 
@@ -312,6 +326,7 @@
     if (!U[t]) return false;
     if (!watchlist.includes(t)) watchlist.unshift(t);
     renderWatch(); renderTape();
+    if (Feed && Feed.mode === 'live') Feed.ensureSub(U[t].fh);
     return true;
   }
 
@@ -345,6 +360,13 @@ FUNCTION, then press GO (Enter). Order is flexible.</span>
   <span class="c">HELP</span> / <span class="c">?</span>            This screen
   <span class="c">CLR</span>                 Clear output / close overlay
   <span class="c">TICKERS</span>             List all available securities
+  <span class="c">KEY</span>                 Enter / change Finnhub API key (live data)
+  <span class="c">KEY &lt;token&gt;</span>         Set the key inline and connect
+  <span class="c">SIM</span>                 Switch to simulated data
+
+<span class="d">LIVE DATA: paste a free Finnhub key (finnhub.io) to stream real
+quotes. Indices use ETF proxies (SPY=S&P500, QQQ=Nasdaq…); crypto via
+Binance pairs. Status indicator top-right: ● LIVE / ● SIM.</span>
 
 <span class="d">Tip: click any row, tape item, or headline to load it. ↑/↓ recall
 history.  ESC closes overlays.  Function keys (F-bar) run common commands.</span>`;
@@ -406,10 +428,20 @@ ${act.map((r) => `  ${r.t.padEnd(6)} ${fmt(r.last).padStart(10)}  <span class="d
   }
 
   function execute(raw) {
-    const line = raw.trim().toUpperCase().replace(/\s+/g, ' ');
+    const rawTrim = raw.trim();
+    const line = rawTrim.toUpperCase().replace(/\s+/g, ' ');
     if (!line) return;
-    history.unshift(raw.trim()); histPos = -1;
+    history.unshift(rawTrim); histPos = -1;
     if (history.length > 50) history.pop();
+
+    // KEY command — handled from raw text since API keys are case-sensitive
+    if (/^KEY\b/i.test(rawTrim)) {
+      const v = rawTrim.replace(/^KEY\s*/i, '').trim();
+      if (v) Feed.setKey(v); else Feed.openModal();
+      return;
+    }
+    if (line === 'SIM' || line === 'OFFLINE') return Feed.useSim();
+    if (line === 'LIVE') return Feed.openModal();
 
     const parts = line.split(' ');
     const toks = new Set(parts);
@@ -480,9 +512,10 @@ ${act.map((r) => `  ${r.t.padEnd(6)} ${fmt(r.last).padStart(10)}  <span class="d
   }
 
   // =====================================================================
-  // NEWS GENERATOR
+  // NEWS GENERATOR (simulation only — real news comes from the Feed)
   // =====================================================================
   function newsTick() {
+    if (Feed && Feed.mode === 'live') return;   // live news handled by Feed
     if (Math.random() < 0.7) {
       const keys = Object.keys(U);
       const s = U[keys[Math.floor(Math.random() * keys.length)]];
@@ -493,6 +526,324 @@ ${act.map((r) => `  ${r.t.padEnd(6)} ${fmt(r.last).padStart(10)}  <span class="d
     }
     renderNews();
   }
+
+  // Reset per-tick flash markers after each render pass
+  function clearTicks() {
+    Object.values(U).forEach((s) => (s.tick = 0));
+    Object.values(idx).forEach((o) => (o.tick = 0));
+    Object.values(fx).forEach((o) => (o.tick = 0));
+  }
+
+  // =====================================================================
+  // LIVE DATA FEED — Finnhub (REST quotes + WebSocket trades + news)
+  //   Free tier: streams US stocks/ETFs/crypto; indices use ETF proxies;
+  //   intraday candles are paywalled so the chart accrues from live ticks.
+  // =====================================================================
+  Feed = (function () {
+    const API = 'https://finnhub.io/api/v1';
+    const WS = 'wss://ws.finnhub.io';
+    const LS_KEY = 'bterm_finnhub_key';
+
+    let mode = 'sim';            // 'sim' | 'live'
+    let statusState = 'sim';     // sim | connecting | live | error
+    let key = null;
+    let ws = null;
+    let qList = [];              // round-robin REST quote list (non-crypto)
+    let qi = 0;
+    const bySym = {};            // finnhub symbol -> [records]
+    const subbed = new Set();    // active websocket subscriptions
+    const profDone = new Set();  // securities whose profile/metrics are loaded
+    const seenNews = new Set();  // dedup headlines
+
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const allRecords = () => [...Object.values(U), ...Object.values(idx), ...Object.values(fx)];
+
+    function indexSymbols() {
+      allRecords().forEach((r) => { (bySym[r.fh] = bySym[r.fh] || []).push(r); });
+    }
+
+    // ---- status indicator -------------------------------------------
+    function setStatus(s) {
+      statusState = s;
+      const el = $('feedStatus');
+      if (!el) return;
+      const map = {
+        sim:        ['● SIM',          'st-sim'],
+        connecting: ['● CONNECTING…',  'st-con'],
+        live:       ['● LIVE',         'st-live'],
+        error:      ['● KEY ERROR',    'st-err'],
+      };
+      const [txt, cls] = map[s] || map.sim;
+      el.textContent = txt;
+      el.className = 'feed-status ' + cls;
+      el.title = s === 'live' ? 'Live Finnhub data — click to change key'
+        : s === 'error' ? 'Key rejected — click to re-enter'
+        : 'Simulated data — click to enter a Finnhub key for live data';
+    }
+
+    // ---- HTTP -------------------------------------------------------
+    async function api(path) {
+      const sep = path.includes('?') ? '&' : '?';
+      const res = await fetch(`${API}${path}${sep}token=${encodeURIComponent(key)}`);
+      if (res.status === 401 || res.status === 403) { onAuthError(); throw new Error('auth'); }
+      if (res.status === 429) throw new Error('rate');
+      if (!res.ok) throw new Error('http ' + res.status);
+      return res.json();
+    }
+
+    function onAuthError() {
+      mode = 'sim';
+      setStatus('error');
+      try { ws && ws.close(); } catch (e) {}
+      ws = null;
+      OUT.show('LIVE FEED', `<span class="e">Finnhub rejected the API key (401/403).</span>
+
+<span class="d">Click the status indicator (top-right) or type <span class="c">KEY</span> to
+enter a valid free key from <span class="c">finnhub.io</span>. Reverting to
+simulated data in the meantime.</span>`);
+    }
+
+    // ---- apply data to records --------------------------------------
+    const dp = (r) => (r.last < 5 ? 4 : 2);
+
+    function liveAppend(r, price) {
+      if (!r.history) return;
+      if (!r._liveHist) {
+        r.history = (r.prevClose && r.prevClose !== price) ? [r.prevClose, price] : [price];
+        r._liveHist = true;
+      } else {
+        r.history.push(price);
+        if (r.history.length > 300) r.history.shift();
+      }
+    }
+
+    function applyTrade(r, price) {
+      if (!price) return;
+      r.tick = price > r.last ? 1 : price < r.last ? -1 : 0;
+      r.last = price;
+      if (r.high !== undefined) r.high = Math.max(r.high || price, price);
+      if (r.low !== undefined) r.low = Math.min(r.low || price, price);
+      if (r.bid !== undefined) { r.bid = +(price * 0.9999).toFixed(dp(r)); r.ask = +(price * 1.0001).toFixed(dp(r)); }
+      if (r.isCrypto && !r._baseSet) { r.open = price; r.prevClose = price; r._baseSet = true; }
+      r._lastTradeTs = Date.now();
+      liveAppend(r, price);
+    }
+
+    function applyQuote(r, q) {
+      if (!q || (!q.c && !q.pc)) return;            // no data for symbol
+      if (q.o) r.open = q.o;
+      if (q.pc) r.prevClose = q.pc;
+      if (q.h) r.high = Math.max(r.high || q.h, q.h);
+      if (q.l) r.low = r.low ? Math.min(r.low, q.l) : q.l;
+      r._baseSet = true;
+      // only set last from REST if websocket hasn't traded recently
+      if (q.c && (!r._lastTradeTs || Date.now() - r._lastTradeTs > 4000)) {
+        const prev = r.last;
+        r.last = q.c;
+        r.tick = q.c > prev ? 1 : q.c < prev ? -1 : 0;
+        if (r.bid !== undefined) { r.bid = +(q.c * 0.9999).toFixed(dp(r)); r.ask = +(q.c * 1.0001).toFixed(dp(r)); }
+        liveAppend(r, q.c);
+      }
+    }
+
+    // ---- websocket --------------------------------------------------
+    function ensureSub(fhSym) {
+      if (!ws || ws.readyState !== 1) return;
+      if (subbed.has(fhSym) || subbed.size >= 45) return;
+      ws.send(JSON.stringify({ type: 'subscribe', symbol: fhSym }));
+      subbed.add(fhSym);
+    }
+
+    function subscribeInitial() {
+      const pri = [];
+      Object.values(U).filter((s) => s.isCrypto).forEach((s) => pri.push(s.fh));
+      watchlist.forEach((t) => U[t] && pri.push(U[t].fh));
+      Object.values(idx).forEach((o) => pri.push(o.fh));
+      Object.values(fx).forEach((o) => pri.push(o.fh));
+      if (U[active]) pri.push(U[active].fh);
+      [...new Set(pri)].forEach(ensureSub);
+    }
+
+    function openWs() {
+      try { ws = new WebSocket(`${WS}?token=${encodeURIComponent(key)}`); }
+      catch (e) { return; }
+      ws.onopen = () => { subbed.clear(); subscribeInitial(); setStatus('live'); };
+      ws.onmessage = (ev) => {
+        let msg; try { msg = JSON.parse(ev.data); } catch (e) { return; }
+        if (msg.type === 'trade' && Array.isArray(msg.data)) {
+          msg.data.forEach((d) => {
+            const recs = bySym[d.s];
+            if (recs) recs.forEach((r) => { applyTrade(r, d.p); if (d.v) r.vol = (r.vol || 0) + d.v; });
+          });
+        }
+      };
+      ws.onclose = () => {
+        if (mode === 'live') { setStatus('connecting'); setTimeout(() => { if (mode === 'live') openWs(); }, 4000); }
+      };
+      ws.onerror = () => {};
+    }
+
+    // ---- REST polling ----------------------------------------------
+    function buildQuoteList() {
+      // monitor first so the world panel fills quickly, then securities
+      qList = [...Object.values(idx), ...Object.values(fx),
+               ...Object.values(U).filter((s) => !s.isCrypto)];
+      qi = 0;
+    }
+
+    async function quotePoll() {
+      if (mode !== 'live' || !qList.length) return;
+      const r = qList[qi % qList.length]; qi++;
+      try { applyQuote(r, await api(`/quote?symbol=${encodeURIComponent(r.fh)}`)); }
+      catch (e) { /* skip transient errors */ }
+    }
+
+    async function primeVisible() {
+      const list = [...new Set([active, ...watchlist])].map((t) => U[t]).filter(Boolean);
+      for (const r of list) {
+        if (mode !== 'live') return;
+        try { applyQuote(r, await api(`/quote?symbol=${encodeURIComponent(r.fh)}`)); }
+        catch (e) { if (e.message === 'auth') return; }
+        renderWatch(); renderQuote(); renderChart();
+        await sleep(360);
+      }
+    }
+
+    // ---- profile / metrics / news ----------------------------------
+    async function onActive(t) {
+      if (mode !== 'live') return;
+      const r = U[t]; if (!r) return;
+      ensureSub(r.fh);
+      if (!r.isCrypto) {
+        try { applyQuote(r, await api(`/quote?symbol=${encodeURIComponent(r.fh)}`)); renderQuote(); renderChart(); } catch (e) {}
+        if (!profDone.has(t)) {
+          profDone.add(t);
+          try {
+            const p = await api(`/stock/profile2?symbol=${encodeURIComponent(r.fh)}`);
+            if (p) { if (p.name) r.n = p.name; if (p.shareOutstanding) r.so = p.shareOutstanding; if (p.currency) r.ccy = p.currency; }
+            const m = await api(`/stock/metric?symbol=${encodeURIComponent(r.fh)}&metric=all`);
+            const mm = (m && m.metric) || {};
+            if (mm.peTTM != null) r.pe = mm.peTTM;
+            if (mm.beta != null) r.beta = mm.beta;
+            const dy = mm.dividendYieldIndicatedAnnual != null ? mm.dividendYieldIndicatedAnnual : mm.currentDividendYieldTTM;
+            if (dy != null) r.div = dy;
+            renderQuote();
+          } catch (e) {}
+        }
+      }
+      fetchCompanyNews(t);
+    }
+
+    function mergeNews(item) {
+      if (!item.text || seenNews.has(item.text)) return;
+      seenNews.add(item.text);
+      item.fresh = true;
+      news.push(item);
+      news.sort((a, b) => b.time - a.time);
+      if (news.length > 60) news.length = 60;
+    }
+
+    const ymd = (d) => d.toISOString().slice(0, 10);
+
+    async function fetchNews() {
+      if (mode !== 'live') return;
+      try {
+        const arr = await api('/news?category=general');
+        if (Array.isArray(arr)) {
+          arr.slice(0, 18).reverse().forEach((n) => mergeNews({
+            src: (n.source || 'WIRE').slice(0, 5).toUpperCase(),
+            text: n.headline, ticker: (n.related || '').split(',')[0] || '',
+            time: new Date((n.datetime || Date.now() / 1000) * 1000), url: n.url,
+          }));
+          renderNews();
+        }
+      } catch (e) {}
+    }
+
+    async function fetchCompanyNews(t) {
+      if (mode !== 'live') return;
+      const r = U[t]; if (!r || r.isCrypto) return;
+      const to = new Date(), from = new Date(Date.now() - 7 * 864e5);
+      try {
+        const arr = await api(`/company-news?symbol=${encodeURIComponent(r.fh)}&from=${ymd(from)}&to=${ymd(to)}`);
+        if (Array.isArray(arr)) {
+          arr.slice(0, 6).reverse().forEach((n) => mergeNews({
+            src: (n.source || 'NEWS').slice(0, 5).toUpperCase(),
+            text: n.headline, ticker: t,
+            time: new Date((n.datetime || Date.now() / 1000) * 1000), url: n.url,
+          }));
+          renderNews();
+        }
+      } catch (e) {}
+    }
+
+    // ---- connection lifecycle --------------------------------------
+    function connect(k) {
+      key = (k || '').trim();
+      if (!key) return openModal();
+      mode = 'live';
+      setStatus('connecting');
+      // reset to real data: drop simulated news, mark records for live history
+      news.length = 0; seenNews.clear();
+      renderNews();
+      buildQuoteList();
+      openWs();
+      primeVisible();
+      fetchNews();
+      if (U[active]) onActive(active);
+    }
+
+    function setKey(k) {
+      try { localStorage.setItem(LS_KEY, k.trim()); } catch (e) {}
+      closeModal();
+      connect(k);
+    }
+
+    function useSim() {
+      mode = 'sim';
+      setStatus('sim');
+      try { ws && ws.close(); } catch (e) {}
+      ws = null;
+    }
+
+    // ---- key modal --------------------------------------------------
+    function openModal() {
+      const m = $('keyModal'); if (!m) return;
+      const input = $('keyInput');
+      try { input.value = localStorage.getItem(LS_KEY) || ''; } catch (e) {}
+      m.classList.add('show');
+      setTimeout(() => input.focus(), 30);
+    }
+    function closeModal() { const m = $('keyModal'); if (m) m.classList.remove('show'); }
+
+    // ---- init -------------------------------------------------------
+    function init() {
+      indexSymbols();
+      setStatus('sim');
+      const statusEl = $('feedStatus');
+      if (statusEl) statusEl.addEventListener('click', openModal);
+      const save = $('keySave'), cancel = $('keyCancel'), input = $('keyInput');
+      if (save) save.addEventListener('click', () => { const v = input.value.trim(); if (v) setKey(v); });
+      if (cancel) cancel.addEventListener('click', closeModal);
+      if (input) input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { const v = input.value.trim(); if (v) setKey(v); }
+        if (e.key === 'Escape') closeModal();
+        e.stopPropagation();
+      });
+      let saved = null;
+      try { saved = localStorage.getItem(LS_KEY); } catch (e) {}
+      if (saved) connect(saved);
+      // periodic loops (no-op unless live)
+      setInterval(quotePoll, 1300);
+      setInterval(fetchNews, 60000);
+    }
+
+    return {
+      init, connect, setKey, useSim, openModal, closeModal, onActive, ensureSub, fetchNews,
+      get mode() { return mode; },
+      get status() { return statusState; },
+    };
+  })();
 
   // =====================================================================
   // CLOCK
@@ -559,16 +910,25 @@ ${act.map((r) => `  ${r.t.padEnd(6)} ${fmt(r.last).padStart(10)}  <span class="d
     renderMonitor(); renderWatch(); renderQuote(); renderChart(); renderNews(); renderTape();
     cmdline.focus();
 
+    // live data feed (falls back to simulation when no key)
+    Feed.init();
+
     // loops
     setInterval(tickClock, 1000); tickClock();
     setInterval(() => {                        // fast market loop
-      engineTick();
+      if (Feed.mode !== 'live') engineTick();  // live data comes from the feed
       renderMonitor(); renderWatch(); renderQuote(); renderChart();
+      clearTicks();
     }, 1000);
     setInterval(renderTape, 5000);
     setInterval(newsTick, 4500);
     window.addEventListener('resize', renderChart);
     boot();
+
+    // test bridge (only when explicitly enabled by the test harness)
+    if (typeof window !== 'undefined' && window.__BTERM_TEST) {
+      window.__BTERM = { U, idx, fx, news, Feed };
+    }
   }
 
   if (document.readyState === 'loading') {

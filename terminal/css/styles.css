@@ -99,6 +99,23 @@ html, body {
 .clock { color: var(--green); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .clock .lbl { color: var(--grey); }
 
+/* Live-feed status indicator */
+.feed-status {
+  white-space: nowrap;
+  cursor: pointer;
+  padding: 2px 8px;
+  border: 1px solid var(--border-hi);
+  font-weight: 700;
+  font-size: 11px;
+  user-select: none;
+}
+.feed-status:hover { background: #10171f; }
+.feed-status.st-sim  { color: var(--grey); }
+.feed-status.st-con  { color: var(--yellow); border-color: var(--amber-dim); }
+.feed-status.st-live { color: var(--green); border-color: #1f6b46; animation: pulse 2s ease-in-out infinite; }
+.feed-status.st-err  { color: var(--red); border-color: #6b1f1f; }
+@keyframes pulse { 50% { opacity: 0.55; } }
+
 /* ---- Function key bar -------------------------------------------- */
 #fnbar {
   display: flex;
@@ -242,6 +259,46 @@ td.fdown { animation: flashDown 0.6s ease-out; }
 .news-item .hl { color: var(--white); }
 .news-item.fresh .hl { color: var(--yellow); }
 .news-item .tg { color: var(--amber); font-size: 10px; }
+.news-item .lk { color: var(--blue); font-size: 11px; margin-left: auto; }
+
+/* ---- API key modal ---------------------------------------------- */
+#keyModal {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(0, 0, 0, 0.82);
+  display: none; align-items: center; justify-content: center;
+}
+#keyModal.show { display: flex; }
+.key-box {
+  width: 460px; max-width: 92vw;
+  background: var(--bg-header);
+  border: 1px solid var(--amber-dim);
+  box-shadow: 0 0 40px rgba(255, 153, 0, 0.12);
+  padding: 18px 20px;
+}
+.key-hd { color: var(--amber); font-weight: 700; letter-spacing: 1px; margin-bottom: 10px; }
+.key-p { color: var(--white); font-size: 11.5px; line-height: 1.6; margin-bottom: 12px; }
+.key-p b { color: var(--amber); }
+.key-link { color: var(--cyan); }
+#keyInput {
+  width: 100%;
+  background: #000; color: var(--amber);
+  border: 1px solid var(--amber-dim);
+  padding: 8px 10px; font-family: var(--font); font-size: 13px;
+  outline: none; letter-spacing: 1px;
+}
+#keyInput:focus { border-color: var(--amber); }
+.key-actions { display: flex; gap: 8px; margin-top: 12px; }
+.key-btn {
+  flex: 1; cursor: pointer;
+  background: #0d141d; color: var(--white);
+  border: 1px solid var(--border-hi);
+  padding: 8px; font-family: var(--font); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.key-btn:hover { background: #15202e; }
+.key-btn.primary { background: var(--amber); color: #000; border-color: var(--amber); }
+.key-btn.primary:hover { background: var(--yellow); }
+.key-note { color: var(--grey); font-size: 10px; line-height: 1.5; margin-top: 12px; }
 
 /* ---- Output / log area (HELP, errors) --------------------------- */
 #output {

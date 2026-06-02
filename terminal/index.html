@@ -26,6 +26,7 @@
                placeholder="Type a command (e.g. AAPL DES) and press GO / Enter — try HELP" />
         <span class="go-hint">GO ⏎</span>
       </div>
+      <div id="feedStatus" class="feed-status st-sim" title="Simulated data — click to enter a Finnhub key for live data">● SIM</div>
       <div class="clock"><span class="lbl">LOCAL </span><span id="clock">--:--:--</span></div>
     </div>
 
@@ -68,6 +69,26 @@
 
     <!-- Ticker tape -->
     <div id="tape"><div id="tapeInner"></div></div>
+
+    <!-- API key modal -->
+    <div id="keyModal">
+      <div class="key-box">
+        <div class="key-hd">CONNECT LIVE MARKET DATA</div>
+        <p class="key-p">Paste your free <b>Finnhub</b> API key to stream real quotes,
+          fundamentals and news. Get one in seconds at
+          <span class="key-link">finnhub.io/register</span>. The key is stored only
+          in this browser (localStorage) and sent directly to Finnhub.</p>
+        <input id="keyInput" type="text" autocomplete="off" spellcheck="false"
+               placeholder="Finnhub API key (e.g. cabc123...)" />
+        <div class="key-actions">
+          <button id="keySave" class="key-btn primary">CONNECT</button>
+          <button id="keyCancel" class="key-btn">CANCEL / STAY SIM</button>
+        </div>
+        <p class="key-note">Free tier streams US stocks, ETFs &amp; crypto in real time.
+          Indices are shown via ETF proxies (SPY, QQQ, DIA…). No key? The terminal
+          runs on realistic simulated data.</p>
+      </div>
+    </div>
   </div>
 
   <script src="js/data.js"></script>

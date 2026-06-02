@@ -53,31 +53,44 @@ const SECURITIES = [
   { t: 'SOL',   n: 'Solana / US Dollar',        s: 'Crypto',        p: 168.22, ccy: 'USD', so: 466000,beta: 3.40, pe: 0.0,  div: 0.00 },
 ];
 
-// Major indices for the world-monitor panel
+// World-monitor instruments. Finnhub's free tier does not stream raw indices,
+// so we use liquid ETF proxies that DO stream live. `fh` is the Finnhub symbol.
 const INDICES = [
-  { t: 'SPX',  n: 'S&P 500',          p: 5460.48,  region: 'US' },
-  { t: 'INDU', n: 'Dow Jones Ind',    p: 39150.33, region: 'US' },
-  { t: 'CCMP', n: 'Nasdaq Comp',      p: 17689.36, region: 'US' },
-  { t: 'RTY',  n: 'Russell 2000',     p: 2022.03,  region: 'US' },
-  { t: 'VIX',  n: 'CBOE Volatility',  p: 13.20,    region: 'US' },
-  { t: 'UKX',  n: 'FTSE 100',         p: 8237.72,  region: 'EU' },
-  { t: 'DAX',  n: 'DAX',              p: 18163.52, region: 'EU' },
-  { t: 'CAC',  n: 'CAC 40',           p: 7661.16,  region: 'EU' },
-  { t: 'NKY',  n: 'Nikkei 225',       p: 39341.54, region: 'AS' },
-  { t: 'HSI',  n: 'Hang Seng',        p: 18028.52, region: 'AS' },
+  { t: 'SPY', fh: 'SPY', n: 'S&P 500 ETF',        p: 545.20, region: 'US' },
+  { t: 'DIA', fh: 'DIA', n: 'Dow Jones ETF',      p: 391.50, region: 'US' },
+  { t: 'QQQ', fh: 'QQQ', n: 'Nasdaq 100 ETF',     p: 478.30, region: 'US' },
+  { t: 'IWM', fh: 'IWM', n: 'Russell 2000 ETF',   p: 201.40, region: 'US' },
+  { t: 'TLT', fh: 'TLT', n: '20+Y Treasury ETF',  p: 94.10,  region: 'US' },
+  { t: 'HYG', fh: 'HYG', n: 'High Yield Corp ETF', p: 77.30, region: 'US' },
+  { t: 'EFA', fh: 'EFA', n: 'MSCI EAFE Intl ETF', p: 79.80,  region: 'EU' },
+  { t: 'EEM', fh: 'EEM', n: 'MSCI Emerg Mkts ETF', p: 42.30, region: 'AS' },
+  { t: 'EWJ', fh: 'EWJ', n: 'MSCI Japan ETF',     p: 70.20,  region: 'AS' },
+  { t: 'VGK', fh: 'VGK', n: 'FTSE Europe ETF',    p: 68.40,  region: 'EU' },
 ];
 
-// FX pairs
+// FX & commodities, also via streamable ETF proxies on the free tier.
 const FX = [
-  { t: 'EURUSD', n: 'Euro Spot',          p: 1.0712 },
-  { t: 'GBPUSD', n: 'British Pound Spot',  p: 1.2684 },
-  { t: 'USDJPY', n: 'Japanese Yen Spot',   p: 159.78 },
-  { t: 'USDCHF', n: 'Swiss Franc Spot',    p: 0.8975 },
-  { t: 'AUDUSD', n: 'Australian Dollar',   p: 0.6648 },
-  { t: 'USDCAD', n: 'Canadian Dollar',     p: 1.3702 },
-  { t: 'XAUUSD', n: 'Gold Spot $/Oz',      p: 2327.30 },
-  { t: 'CL1',    n: 'WTI Crude $/bbl',     p: 80.73 },
+  { t: 'UUP', fh: 'UUP', n: 'US Dollar Index ETF', p: 28.60 },
+  { t: 'FXE', fh: 'FXE', n: 'Euro Currency ETF',   p: 101.80 },
+  { t: 'FXB', fh: 'FXB', n: 'British Pound ETF',   p: 124.90 },
+  { t: 'FXY', fh: 'FXY', n: 'Japanese Yen ETF',    p: 60.20 },
+  { t: 'GLD', fh: 'GLD', n: 'Gold Bullion ETF',    p: 216.40 },
+  { t: 'SLV', fh: 'SLV', n: 'Silver Bullion ETF',  p: 27.30 },
+  { t: 'USO', fh: 'USO', n: 'WTI Crude Oil ETF',   p: 78.50 },
+  { t: 'UNG', fh: 'UNG', n: 'Natural Gas ETF',     p: 14.20 },
 ];
+
+// Crypto: internal ticker -> Finnhub WebSocket symbol (Binance pairs).
+const CRYPTO_FH = {
+  BTC: 'BINANCE:BTCUSDT',
+  ETH: 'BINANCE:ETHUSDT',
+  SOL: 'BINANCE:SOLUSDT',
+};
+
+// Resolve a security's Finnhub symbol (crypto pair, or class-share dot form).
+function finnhubSymbol(ticker) {
+  return CRYPTO_FH[ticker] || ticker.replace('/', '.');
+}
 
 // Headline fragments for the synthetic news wire
 const NEWS_VERBS = [
@@ -125,6 +138,8 @@ function buildUniverse() {
   SECURITIES.forEach((s) => {
     map[s.t] = {
       ...s,
+      fh: finnhubSymbol(s.t),
+      isCrypto: !!CRYPTO_FH[s.t],
       open: s.p,
       prevClose: +(s.p * (1 - (Math.random() - 0.5) * 0.02)).toFixed(2),
       high: s.p,
