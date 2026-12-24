@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>Family canoe trivia</title>
+<meta name="claude:search" content="A family trivia party game played on one shared screen. Two to six players, each an animal in a canoe, answer multiple-choice questions about Canada, movies, music, food, sports, the 70s and 80s, and recent years; every right answer moves their canoe toward the dock. Illustrated lake at sunset with pines and a maple leaf flag. Also: quiz night, pub quiz, generations trivia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Overpass:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--sky1:light-dark(#f79a7b,#0b1838);--sky2:light-dark(#ffe0b0,#4a4a86);--sun:light-dark(#fff3cf,#f4ecd0);
+--far:light-dark(#dd8c84,#3b3f78);--mid:light-dark(#96587a,#272c5c);--pine:light-dark(#1c4650,#0a1c30);
+--water1:light-dark(#187a8c,#0f4a5e);--bg:light-dark(#0b4a5a,#06222e);
+--panel:light-dark(#fff,#0f3442);--ink:light-dark(#0b2c36,#eaf6f8);--soft:light-dark(#e4f0f2,#1a4656);
+--title:light-dark(#4a1535,#fff3dc);--red:#cf1f2e;--wood:light-dark(#f4c684,#dba965);--woodline:light-dark(#c98f49,#9c6c33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:500 17px/1.5 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:"Alfa Slab One",Rockwell,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px #0b2c36}
+.go{background:var(--red);color:#fff;font-size:19px;padding:12px 26px;box-shadow:0 4px 0 #8a101c}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8a101c}
+.plain{background:transparent;color:#fff;border:2px solid #ffffff8c}
+
+#lake{--cw:96px;--ls:56px;--sky:92px;--dock:46px;position:relative;overflow:hidden;height:calc(var(--sky) + var(--n)*var(--ls) + 10px);background:linear-gradient(var(--sky1),var(--sky2) var(--sky))}
+#lake.home{--sky:268px}
+#hills{position:absolute;left:0;top:0;width:100%;height:var(--sky);display:block}
+#water{position:absolute;inset:var(--sky) 0 0;background:linear-gradient(var(--water1),var(--bg))}
+#water i{position:absolute;height:3px;border-radius:3px;background:#ffffff3d}
+#dock{position:absolute;right:0;top:calc(var(--sky) + 8px);bottom:0;width:var(--dock);background:repeating-linear-gradient(var(--wood) 0 15px,var(--woodline) 15px 18px);border-left:5px solid var(--woodline)}
+#flag{position:absolute;right:10px;top:calc(var(--sky) - 62px);width:76px;height:76px}
+.canoe{position:absolute;width:var(--cw);bottom:calc(4px + (var(--n) - 1 - var(--k))*var(--ls));left:calc(8px + (100% - var(--dock) - var(--cw) - 12px)*var(--f));transition:left .9s cubic-bezier(.3,1.2,.5,1)}
+.canoe svg{display:block;width:100%;overflow:visible;animation:bob 3.4s ease-in-out infinite;animation-delay:calc(var(--k)*-.8s)}
+@keyframes bob{50%{transform:translateY(3px) rotate(-1deg)}}
+#hero{position:absolute;left:max(5vw,16px);top:26px;right:16px;color:var(--title)}
+#hero h1{font-size:clamp(34px,6vw,52px)}
+#hero p{margin:8px 0 16px;max-width:34em;font-weight:700}
+@media(min-width:700px){#lake{--cw:112px;--ls:66px;--dock:84px}#lake.home{--sky:286px}#flag{right:26px;width:96px;height:96px;top:calc(var(--sky) - 82px)}}
+
+main{max-width:1120px;margin:auto;padding:26px max(4vw,16px) 56px}
+.panel{background:var(--panel);color:var(--ink);border-radius:16px;padding:clamp(16px,3vw,28px);margin-bottom:18px}
+.panel h2{font-size:24px;margin-bottom:6px}.panel p{margin:0 0 14px;max-width:62ch}
+#crew{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.mate{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:8px 10px;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
+.mate>button{padding:2px;background:transparent}.mate svg{width:100%;display:block}
+.mate .x{min-height:44px;font-size:24px;line-height:1}
+.mate label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+input,select{min-height:44px;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:8px;background:var(--panel);padding:6px 10px;width:100%;font-size:16px;font-weight:700}
+.mate select{width:auto}
+.ghost{background:var(--soft);color:var(--ink);margin-top:12px}
+fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:800;padding:0;margin-bottom:6px}
+.set{display:flex;flex-wrap:wrap;gap:8px}
+.set button{background:var(--soft);color:var(--ink);border:2px solid transparent}
+.set button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.note{font-size:15px}
+
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;font-weight:700}
+.double{display:inline-block;background:#fff;color:#8a101c;border-radius:8px;padding:5px 12px;margin-top:12px;font-weight:700;font-size:16px}
+#q{font-size:clamp(25px,4.2vw,42px);margin:14px 0 20px}
+#q:focus{outline:0;box-shadow:none}
+#time{height:10px;border-radius:9px;background:#ffffff33;overflow:hidden;margin-top:12px}#time b{display:block;height:100%;background:#fff}
+#up{font-weight:800;min-height:1.5em;margin:6px 0 0}
+#opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+@media(max-width:600px){#opts{grid-template-columns:minmax(0,1fr);gap:9px}}
+.plank{width:100%;height:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--wood);color:#2b1a08;border-radius:8px;padding:12px 16px;min-height:58px;font-size:clamp(18px,2.3vw,24px);line-height:1.2;font-weight:700;box-shadow:0 5px 0 var(--woodline)}
+.plank span{flex:none;font-family:"Alfa Slab One",Rockwell,serif;font-weight:400;font-size:1.25em;width:1.1em}
+.plank em{margin-left:auto;font-style:normal;font-size:16px;flex:none}
+.plank.right{background:#fff;color:#8a101c;box-shadow:0 0 0 4px var(--red),0 5px 0 4px #8a101c}
+.plank.miss{opacity:.5}
+.fact{font-size:19px;max-width:60ch;margin:20px 0}
+.who{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 0}
+.who button{background:#ffffff24;color:#fff;border:2px solid #ffffff8c;font-size:18px;min-height:54px}
+.who button[aria-pressed=true]{background:#fff;color:#0b2c36;border-color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px;align-items:center}
+.acts .end{margin-left:auto}
+#board{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+#board li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--panel);color:var(--ink);border-radius:14px;padding:10px 20px 10px 12px}
+#board b{font-size:22px;display:block;line-height:1.2}#board strong{font:400 clamp(34px,6vw,52px)/1 "Alfa Slab One",Rockwell,serif}
+#board li:first-child{outline:5px solid var(--red)}
+.win{font-size:clamp(32px,5.5vw,52px)}
+@media(max-width:480px){#board li{grid-template-columns:72px minmax(0,1fr) auto}.acts .end{margin-left:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="lake" class="home" style="--n:4">
+  <svg id="hills" viewBox="0 0 1200 286" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div id="water" aria-hidden="true"><i style="left:12%;top:9%;width:120px"></i><i style="left:46%;top:5%;width:170px"></i><i style="left:62%;top:34%;width:90px"></i><i style="left:28%;top:52%;width:140px"></i><i style="left:70%;top:72%;width:120px"></i></div>
+  <div id="dock" aria-hidden="true"></div>
+  <svg id="flag" viewBox="0 0 96 96" aria-hidden="true"><path d="M86 8v88" stroke="#6b4420" stroke-width="5" stroke-linecap="round"/><g transform="translate(2 10) scale(.0085)"><path fill="#cf1f2e" d="M0 0h9600v4800H0z"/><path fill="#fff" d="m2400 0h4800v4800h-4800zm2490 4430-45-863a95 95 0 0 1 111-98l859 151-116-320a65 65 0 0 1 20-73l941-762-212-99a65 65 0 0 1-34-79l186-572-542 115a65 65 0 0 1-73-38l-105-247-423 454a65 65 0 0 1-111-57l204-1052-327 189a65 65 0 0 1-91-27l-332-652-332 652a65 65 0 0 1-91 27l-327-189 204 1052a65 65 0 0 1-111 57l-423-454-105 247a65 65 0 0 1-73 38l-542-115 186 572a65 65 0 0 1-34 79l-212 99 941 762a65 65 0 0 1 20 73l-116 320 859-151a95 95 0 0 1 111 98l-45 863z"/></g></svg>
+  <div id="canoes"></div>
+  <div id="hero"><h1>Family canoe trivia</h1><p>Right answers paddle you to the dock.</p><button class="go" id="start">Start the race</button></div>
+</div>
+<main id="main"></main>
+
+<script>
+/* QUESTIONS. One per line: [question, right answer, [wrong answers], fact shown after].
+   The app shuffles the answers. Add your own lines to any category. */
+const BANK = {
+canada: {name:"Canada", list:[
+["Which animal is on the Canadian nickel?","Beaver",["Caribou","Moose","Loon"],"The beaver has been on the nickel since 1937. The caribou is on the quarter."],
+["Which animal is on the toonie?","Polar bear",["Grizzly bear","Loon","Caribou"],"The two-dollar coin replaced the two-dollar bill in 1996."],
+["How many points does the maple leaf on Canada’s flag have?","11",["9","10","13"],"The number has no special meaning. That shape simply looked best flapping in the wind."],
+["Which is Canada’s largest province by area?","Quebec",["Ontario","British Columbia","Alberta"],"Nunavut is bigger still, but it is a territory."],
+["Which is Canada’s smallest province?","Prince Edward Island",["Nova Scotia","New Brunswick","Newfoundland and Labrador"],"You can drive across it end to end in about three hours."],
+["Which territory was created in 1999?","Nunavut",["Yukon","Northwest Territories","Labrador"],"Nunavut means “our land” in Inuktitut."],
+["Which ocean does Canada not touch?","Indian",["Arctic","Atlantic","Pacific"],"Canada has the longest coastline of any country."],
+["What is the Bay of Fundy famous for?","The world’s highest tides",["The world’s largest iceberg","The world’s deepest harbour","The world’s warmest currents"],"The water can rise and fall by as much as 16 metres."],
+["Who set out to run across Canada in 1980 in the Marathon of Hope?","Terry Fox",["Rick Hansen","Steve Fonyo","Donovan Bailey"],"He ran 5,373 kilometres in 143 days, close to a marathon every day."],
+["Which is Canada’s longest river?","Mackenzie",["St. Lawrence","Fraser","Ottawa"],"It flows north through the Northwest Territories to the Arctic Ocean."],
+["What is the biggest of the three waterfalls at Niagara called?","Horseshoe Falls",["American Falls","Bridal Veil Falls","Rainbow Falls"],"Most of Horseshoe Falls is on the Canadian side."],
+["Which Canadian landmark was the world’s tallest free-standing structure for over 30 years?","CN Tower",["Calgary Tower","Olympic Stadium tower","Place Ville Marie"],"It stands 553 metres tall and opened to visitors in 1976."],
+["What was Canada Day called until 1982?","Dominion Day",["Confederation Day","Empire Day","Maple Leaf Day"],"July 1 marks Confederation in 1867."],
+["Which coin did Canada stop handing out in 2013?","The penny",["The nickel","The dime","The fifty-cent piece"],"Each one cost about 1.6 cents to make."],
+["What is Santa’s postal code, according to Canada Post?","H0H 0H0",["N0R 1H0","S4N 7A0","X0X 0X0"],"Volunteers help Santa answer more than a million letters most years."],
+["It is noon in Toronto. What time is it in St. John’s, Newfoundland?","1:30 p.m.",["1:00 p.m.","12:30 p.m.","2:00 p.m."],"That is why Canadian TV ads say “half an hour later in Newfoundland.”"],
+["Which inventor worked on the telephone at his family’s home in Brantford, Ontario?","Alexander Graham Bell",["Thomas Edison","Guglielmo Marconi","Nikola Tesla"],"He later spent his summers in Baddeck, Nova Scotia."]
+]},
+screen: {name:"Movies and TV", list:[
+["Which Canadian directed both Titanic and Avatar?","James Cameron",["Denis Villeneuve","Norman Jewison","Ivan Reitman"],"He was born in Kapuskasing, Ontario."],
+["In the first Toy Story, which boy owns Woody and Buzz?","Andy",["Sid","Billy","Max"],"It came out in 1995 as the first full-length computer-animated movie."],
+["In The Lion King, what is the name of Simba’s wicked uncle?","Scar",["Zazu","Mufasa","Shenzi"],"The story borrows a good deal from Shakespeare’s Hamlet."],
+["What position does Harry Potter play in Quidditch?","Seeker",["Chaser","Beater","Keeper"],"He is the youngest Hogwarts Seeker in a century."],
+["In Home Alone, which city is the family flying to when they forget Kevin?","Paris",["London","Rome","Miami"],"Kevin’s mom was played by Catherine O’Hara, who was born in Toronto."],
+["What kind of fish is Nemo?","Clownfish",["Blue tang","Angelfish","Goldfish"],"Dory is the blue tang."],
+["Which Canadian is the voice of Shrek?","Mike Myers",["Jim Carrey","Ryan Reynolds","Seth Rogen"],"He grew up in Scarborough, Ontario."],
+["Which instrument does Lisa Simpson play?","Saxophone",["Trumpet","Clarinet","Violin"],"Hers is a baritone sax, almost as big as she is."],
+["What is the coffee shop in Friends called?","Central Perk",["Café Nervosa","The Daily Grind","Monk’s Café"],"Canadian Matthew Perry, who played Chandler, grew up in Ottawa."],
+["What is the name of Han Solo’s ship in Star Wars?","Millennium Falcon",["Starship Enterprise","Death Star","Serenity"],"It made the Kessel Run in less than twelve parsecs."],
+["What is the name of Dorothy’s dog in The Wizard of Oz?","Toto",["Lassie","Benji","Rex"],"Toto was played by a Cairn terrier named Terry."],
+["In Elf, what does Buddy pour all over his spaghetti?","Maple syrup",["Ketchup","Hot chocolate","Eggnog"],"Buddy’s four food groups are candy, candy canes, candy corn and syrup."],
+["In Frozen, what does Olaf the snowman dream about?","Summer",["Hockey","Christmas","Flying"],"Nobody has the heart to tell him what happens to snow."],
+["What is the family’s last name in Schitt’s Creek?","Rose",["Schitt","Levy","Bloom"],"The show swept the comedy awards at the 2020 Emmys."],
+["Which candy does Elliott use to lure E.T. out of hiding?","Reese’s Pieces",["M&M’s","Skittles","Jelly beans"],"Sales jumped after the movie came out in 1982."],
+["What does the company in the American version of The Office sell?","Paper",["Furniture","Insurance","Staplers"],"Dunder Mifflin’s branch is in Scranton, Pennsylvania."],
+["Which long-time Jeopardy! host came from Sudbury, Ontario?","Alex Trebek",["Pat Sajak","Bob Barker","Howie Mandel"],"He hosted from 1984 until 2020."],
+["In Back to the Future, how fast must the DeLorean go to travel through time?","88 miles per hour",["55 miles per hour","100 miles per hour","121 miles per hour"],"Its driver, Michael J. Fox, was born in Edmonton."]
+]},
+music: {name:"Music", list:[
+["Which band recorded We Will Rock You and Bohemian Rhapsody?","Queen",["Led Zeppelin","The Rolling Stones","AC/DC"],"Bohemian Rhapsody hit the charts in 1975 and came back in 1992 thanks to Wayne’s World."],
+["How old is ABBA’s Dancing Queen?","Seventeen",["Sixteen","Eighteen","Twenty-one"],"You can dance, you can jive…"],
+["Which Quebec singer recorded My Heart Will Go On for Titanic?","Céline Dion",["Ginette Reno","Lara Fabian","Mitsou"],"She is the youngest of 14 children, from Charlemagne, Quebec."],
+["Which singer raised in Timmins, Ontario, recorded Man! I Feel Like a Woman!?","Shania Twain",["Alanis Morissette","Anne Murray","Sarah McLachlan"],"Come On Over is one of the best-selling albums ever made."],
+["Which Ontario city did Justin Bieber grow up in?","Stratford",["Guelph","Barrie","Peterborough"],"He used to busk outside the city’s Avon Theatre."],
+["Which band recorded Bobcaygeon and Ahead by a Century?","The Tragically Hip",["Blue Rodeo","Great Big Sea","Barenaked Ladies"],"Millions watched their last concert, live from Kingston, in August 2016."],
+["In Summer of ’69, where does Bryan Adams buy his first real six-string?","The five-and-dime",["The corner store","The pawn shop","The Sears catalogue"],"He played it till his fingers bled."],
+["Which Michael Jackson album is the best-selling album of all time?","Thriller",["Bad","Off the Wall","Dangerous"],"The Thriller video runs for almost 14 minutes."],
+["Which Taylor Swift album is named after the year she was born?","1989",["22","1999","Fifteen"],"It gave us Shake It Off and Blank Space."],
+["Before he was a music star, Drake acted in which Canadian teen show?","Degrassi: The Next Generation",["Edgemont","Heartland","Ready or Not"],"He played Jimmy Brooks, a basketball star."],
+["Who was not one of the Beatles?","Mick Jagger",["Ringo Starr","George Harrison","Paul McCartney"],"Mick Jagger fronts the Rolling Stones."],
+["Which Toronto singer recorded Blinding Lights?","The Weeknd",["Drake","Shawn Mendes","Daniel Caesar"],"He sang it in the 2021 Super Bowl halftime show."],
+["Which Raffi song is about a little white whale on the go?","Baby Beluga",["Down by the Bay","Bananaphone","Wheels on the Bus"],"It was inspired by Kavna, a beluga at the Vancouver Aquarium."],
+["Which group made everyone spell Y.M.C.A. with their arms?","Village People",["Bee Gees","Kool & the Gang","KC and the Sunshine Band"],"The song came out in 1978 and has been played at weddings ever since."],
+["Which singer from Mission, B.C., recorded Call Me Maybe?","Carly Rae Jepsen",["Avril Lavigne","Nelly Furtado","Alessia Cara"],"She placed third on Canadian Idol in 2007."],
+["In Gordon Lightfoot’s song, on which Great Lake was the Edmund Fitzgerald wrecked?","Superior",["Huron","Erie","Michigan"],"The real ship sank in a November storm in 1975."]
+]},
+food: {name:"Food and snacks", list:[
+["What kind of cheese belongs on a proper poutine?","Cheese curds",["Shredded mozzarella","Cheddar slices","Feta"],"Fresh curds should squeak when you bite them."],
+["What did Tim Horton do for a living before the doughnuts?","He played in the NHL",["He was a baker","He was a truck driver","He was a radio host"],"He won four Stanley Cups as a defenceman with the Toronto Maple Leafs."],
+["What is in a double-double?","Two creams and two sugars",["Two shots of espresso","Two milks and two sweeteners","Two coffees in one cup"],"It is in the Canadian Oxford Dictionary."],
+["Where was Hawaiian pizza invented?","Ontario",["Hawaii","Italy","California"],"Sam Panopoulos first put pineapple on a pizza in Chatham in 1962."],
+["What makes a Caesar different from a Bloody Mary?","Clam juice",["Beet juice","Maple syrup","Pickle brine"],"It was invented in Calgary in 1969."],
+["What do Canadians call the boxed macaroni that Americans call Kraft Mac & Cheese?","Kraft Dinner",["Kraft Supper","Kraft Noodles","Mac in a Box"],"Canadians eat more of it per person than anyone else."],
+["The Nanaimo bar comes from which province?","British Columbia",["Alberta","Nova Scotia","Manitoba"],"It needs no baking: crumb base, custard middle, chocolate top."],
+["Which chip flavour is a Canadian favourite but hard to find in the United States?","Ketchup",["Barbecue","Sour cream and onion","Ranch"],"All-dressed is another one Americans ask visitors to bring."],
+["Canadian Smarties are chocolate. What do we call the powdery candies Americans call Smarties?","Rockets",["Fizzers","Tarts","Dots"],"They are the ones left at the bottom of the Halloween bag."],
+["Which chocolate bar “makes a nice light snack”?","Coffee Crisp",["Kit Kat","Aero","Crispy Crunch"],"It is a Canadian favourite and rarely sold in the United States."],
+["What surprises visitors about milk in Ontario and Quebec?","It is sold in bags",["It is sold warm","It is blue","It is sold only in cans"],"Three bags to a pack, one pitcher, one tiny snip of the corner."],
+["About how many litres of sap does it take to make one litre of maple syrup?","40",["4","15","150"],"Quebec makes most of the world’s supply."],
+["What is a BeaverTail?","A flat fried pastry",["A fish stew","A kind of steak","A chocolate bar"],"The first ones were sold in the Ottawa Valley in 1978. Cinnamon sugar is the classic."],
+["Which ingredient starts the most arguments about butter tarts?","Raisins",["Bananas","Coconut","Blueberries"],"Runny or firm is argument number two."],
+["What is Swiss Chalet best known for?","Rotisserie chicken",["Fondue","Pancakes","Submarine sandwiches"],"Many people would say the dipping sauce."],
+["What is tofu made from?","Soybeans",["Rice","Chickpeas","Milk"],"The soy milk is curdled and pressed, a lot like cheese."],
+["What do Tim Hortons customers call a doughnut hole?","A Timbit",["A Timmy","A dough ball","A Hortie"],"They went on sale in 1976."]
+]},
+sport: {name:"Sports and games", list:[
+["Which team has won the most Stanley Cups?","Montreal Canadiens",["Toronto Maple Leafs","Detroit Red Wings","Edmonton Oilers"],"Their win in 1993 made it 24."],
+["What number did Wayne Gretzky wear?","99",["9","66","87"],"The whole NHL has retired it."],
+["Who scored Canada’s “golden goal” at the 2010 Vancouver Olympics?","Sidney Crosby",["Jarome Iginla","Jonathan Toews","Ryan Getzlaf"],"Iginla made the pass, after Crosby yelled “Iggy!”"],
+["In which year did the Toronto Raptors win the NBA championship?","2019",["2016","2017","2021"],"Kawhi Leonard’s shot against Philadelphia bounced on the rim four times on the way there."],
+["Whose home run won the 1993 World Series for the Blue Jays?","Joe Carter",["Roberto Alomar","Paul Molitor","John Olerud"],"“Touch ’em all, Joe!”"],
+["Hockey is Canada’s national winter sport. What is the national summer sport?","Lacrosse",["Baseball","Soccer","Canoeing"],"First Nations played it for centuries before Confederation."],
+["What did players shoot at in the very first basketball game?","Peach baskets",["Barrels","Fishing nets","Buckets"],"The inventor, James Naismith, came from Almonte, Ontario."],
+["In classic Monopoly, how much do you collect for passing Go?","$200",["$100","$150","$500"],"Unless you go directly to jail."],
+["In curling, what is the big round target called?","The house",["The button","The barn","The bull’s-eye"],"The button is the small circle in the very middle."],
+["In chess, which piece moves only diagonally?","Bishop",["Rook","Knight","King"],"So each bishop stays on one colour for the whole game."],
+["What colour is Luigi’s hat?","Green",["Red","Yellow","Purple"],"Mario wears the red one."],
+["Which board game was dreamed up by two newspapermen in Montreal in 1979?","Trivial Pursuit",["Scrabble","Risk","Clue"],"They had sat down to play Scrabble and found pieces missing."],
+["Which city hosted Canada’s first Winter Olympics?","Calgary",["Vancouver","Montreal","Whistler"],"The 1988 Games gave us Eddie the Eagle and the Jamaican bobsled team."],
+["In Scrabble, Z is worth 10 points. Which other letter is?","Q",["X","J","K"],"J and X are worth 8."],
+["Counting the goalie, how many players does a hockey team normally have on the ice?","Six",["Five","Seven","Eight"],"Early teams played with seven."],
+["How many rings are in the Olympic symbol?","Five",["Four","Six","Seven"],"They stand for five parts of the world, joined together."]
+]},
+world: {name:"The wide world", list:[
+["Which is the largest planet in our solar system?","Jupiter",["Saturn","Neptune","Earth"],"More than 1,000 Earths would fit inside it."],
+["What is the capital of Australia?","Canberra",["Sydney","Melbourne","Perth"],"It was built partly to settle an argument between Sydney and Melbourne."],
+["How many hearts does an octopus have?","Three",["One","Two","Eight"],"It has blue blood, too."],
+["Which is the largest country in the world by area?","Russia",["Canada","China","United States"],"Canada comes second."],
+["Which country gave the Statue of Liberty to the United States?","France",["Italy","Britain","Greece"],"It crossed the Atlantic in 350 pieces."],
+["Who painted the Mona Lisa?","Leonardo da Vinci",["Michelangelo","Vincent van Gogh","Pablo Picasso"],"She hangs in the Louvre, in Paris."],
+["How many bones does an adult human have?","206",["106","312","365"],"Babies start with more. Some join together as we grow."],
+["Insulin, discovered in Toronto in 1921, treats which illness?","Diabetes",["Polio","Asthma","Malaria"],"The discoverers sold the patent for one dollar each."],
+["Counting Rudolph, how many reindeer pull Santa’s sleigh?","Nine",["Seven","Eight","Twelve"],"Rudolph was added in 1939, in a department store’s giveaway storybook."],
+["What is a group of crows called?","A murder",["A pack","A gossip","A choir"],"A group of ravens can be called an unkindness."],
+["Which metal has the chemical symbol Au?","Gold",["Silver","Aluminum","Copper"],"It is short for the Latin word aurum."],
+["How many sides does a stop sign have?","Eight",["Six","Seven","Ten"],"In Quebec most of them say “Arrêt.”"],
+["Which is the fastest land animal?","Cheetah",["Lion","Greyhound","Horse"],"It can reach about 100 km/h, but only for a short dash."],
+["What does a giant panda eat almost all day long?","Bamboo",["Fish","Honey","Eucalyptus"],"Koalas are the ones that eat eucalyptus."],
+["In which country are the pyramids of Giza?","Egypt",["Mexico","Morocco","Jordan"],"The Great Pyramid is about 4,500 years old."]
+]},
+then: {name:"The 70s and 80s", era:"then", list:[
+["On Mr. Dressup, where did the costumes come from?","The Tickle Trunk",["The Magic Closet","The Dress-up Drawer","The Costume Cupboard"],"Casey and Finnegan lived in the treehouse out back."],
+["On The Friendly Giant, what kind of animal was Jerome?","A giraffe",["A rooster","A dog","A horse"],"Rusty was the rooster who lived in a book bag."],
+["In The Beachcombers, what was the name of the café?","Molly’s Reach",["Nick’s Place","The Dockside","Relic’s Rest"],"The building still stands in Gibsons, British Columbia."],
+["What did SCTV’s Bob and Doug McKenzie call each other?","Hoser",["Buddy","Bozo","Goof"],"Take off, eh!"],
+["Who scored the winning goal of the 1972 Summit Series?","Paul Henderson",["Phil Esposito","Bobby Clarke","Yvan Cournoyer"],"There were 34 seconds left in the last game, in Moscow."],
+["Which city hosted the world’s fair called Expo 67?","Montreal",["Toronto","Vancouver","Ottawa"],"It drew about 50 million visits, more than twice Canada’s population."],
+["A 1973 ParticipACTION ad said the average 30-year-old Canadian was only as fit as a 60-year-old from where?","Sweden",["Norway","Switzerland","Japan"],"That one ad got a whole country talking about jogging."],
+["What did Pierre Trudeau famously do behind the Queen’s back in 1977?","A pirouette",["A handstand","A bunny-ears sign","A yawn"],"The photograph was taken at Buckingham Palace."],
+["What changed on Canadian road signs in 1977?","Miles became kilometres",["White became yellow","Stop signs became red","Numbers became words"],"Many people still give their height in feet."],
+["Which early video game was a very simple version of table tennis?","Pong",["Asteroids","Space Invaders","Frogger"],"Atari released it in 1972."],
+["M*A*S*H took place during which war?","Korean War",["Vietnam War","Second World War","First World War"],"The show ran for 11 years. The war lasted three."],
+["In 1980 all of North America wanted to know who shot which TV character?","J.R. Ewing",["Magnum, P.I.","Fonzie","Columbo"],"It was Kristin, his sister-in-law, on Dallas."],
+["Which company made the Walkman?","Sony",["Panasonic","Toshiba","RadioShack"],"It went on sale in Japan in 1979."],
+["Which video tape format lost out to VHS?","Betamax",["LaserDisc","8-track","MiniDisc"],"Many people still say it had the better picture."],
+["Who wore the white suit in Saturday Night Fever?","John Travolta",["Patrick Swayze","Burt Reynolds","Kevin Bacon"],"A year later he was in Grease."],
+["Which 1985 charity single brought together Canadian stars such as Neil Young, Joni Mitchell and Bryan Adams?","Tears Are Not Enough",["We Are the World","Do They Know It’s Christmas?","Heal the World"],"It raised money for famine relief in Ethiopia."],
+["Which puzzle with six coloured sides became a craze in the early 1980s?","Rubik’s Cube",["Simon","Tetris","Perfection"],"Its inventor, Ernő Rubik, needed about a month to solve it the first time."]
+]},
+now: {name:"The 2010s and 20s", era:"now", list:[
+["What is the green Minecraft monster that sneaks up and explodes?","Creeper",["Enderman","Zombie","Slime"],"It began as a failed attempt to model a pig."],
+["In Fortnite, what do players jump out of at the start of a match?","A flying bus",["A helicopter","A hot-air balloon","A cannon"],"It is called the Battle Bus."],
+["Which app did TikTok swallow up in 2018?","Musical.ly",["Vine","Snapchat","Periscope"],"Musical.ly was all about lip-syncing."],
+["Who writes and produces songs with Billie Eilish?","Her brother, Finneas",["Her dad, Patrick","Her cousin, Khalid","Her friend, Lorde"],"They made her first album in his bedroom."],
+["Which song was Olivia Rodrigo’s first number-one hit?","drivers license",["good 4 u","vampire","deja vu"],"She was 17 when it came out in January 2021."],
+["In Stranger Things, what is the dark parallel world called?","The Upside Down",["The Other Side","The Underneath","The Shadowland"],"Finn Wolfhard, who plays Mike, comes from Vancouver."],
+["In The Hunger Games, what is Katniss’s weapon of choice?","Bow and arrow",["Sword","Spear","Throwing knives"],"Archery lessons became wildly popular after the movie."],
+["In the game Among Us, what is the secret bad guy called?","Impostor",["Traitor","Spy","Saboteur"],"The game came out in 2018 but took off in 2020."],
+["How many guesses do you get in Wordle?","Six",["Four","Five","Eight"],"Josh Wardle made it for his partner, who loved word games."],
+["The slang word “rizz” is short for what?","Charisma",["Rizzoli","Horizon","Terrific"],"Oxford named it word of the year for 2023."],
+["In Pixar’s Turning Red, what does Mei turn into?","A giant red panda",["A red dragon","A red fox","A ladybug"],"The movie is set in Toronto, streetcars and all."],
+["Which Canadian played Ken in the 2023 Barbie movie?","Ryan Gosling",["Ryan Reynolds","Michael Cera","Seth Rogen"],"He is from London, Ontario. Another Canadian, Simu Liu, played a rival Ken."],
+["In Disney’s Encanto, who do we not talk about?","Bruno",["Camilo","Félix","Mariano"],"No, no, no."],
+["What did fans trade at Taylor Swift’s Eras Tour?","Friendship bracelets",["Pins","Scarves","Hats"],"The tour ended in Vancouver in December 2024."],
+["Which toy did classrooms everywhere ban in 2017?","Fidget spinners",["Yo-yos","Silly Bandz","Pogs"],"They were gone by the next school year."],
+["Which mobile game sent people out walking to catch creatures in 2016?","Pokémon Go",["Angry Birds","Clash of Clans","Candy Crush"],"People walked into ponds while playing it."],
+["On Canada’s PAW Patrol, which pup is the police dog?","Chase",["Marshall","Rubble","Zuma"],"Marshall is the firefighter."],
+["Shawn Mendes, from Pickering, Ontario, first got famous on which app?","Vine",["TikTok","Snapchat","Facebook"],"Vine videos were only six seconds long."]
+]},
+years: {name:"1965 or 2006?", list:[
+["1965 or 2006: The maple leaf flag is first raised on Parliament Hill.","1965",["2006"],"It happened on February 15, 1965."],
+["1965 or 2006: The Sound of Music opens in theatres.","1965",["2006"],"Its Captain von Trapp was a Canadian, Christopher Plummer."],
+["1965 or 2006: A Charlie Brown Christmas airs for the first time.","1965",["2006"],"Network bosses expected it to flop."],
+["1965 or 2006: A human being walks in space for the first time.","1965",["2006"],"Alexei Leonov floated outside his ship for about 12 minutes."],
+["1965 or 2006: The Rolling Stones release (I Can’t Get No) Satisfaction.","1965",["2006"],"Keith Richards came up with the riff in his sleep."],
+["1965 or 2006: Gatorade is invented.","1965",["2006"],"It was made for the University of Florida’s football team, the Gators."],
+["1965 or 2006: The Beatles play Shea Stadium in New York.","1965",["2006"],"The screaming was so loud that the band couldn’t hear themselves."],
+["1965 or 2006: Canada and the United States sign the Auto Pact.","1965",["2006"],"It let cars and parts cross the border without duty."],
+["1965 or 2006: Twitter launches.","2006",["1965"],"The first tweet read “just setting up my twttr.”"],
+["1965 or 2006: Pluto stops being a planet.","2006",["1965"],"Astronomers voted to call it a dwarf planet."],
+["1965 or 2006: The Nintendo Wii goes on sale.","2006",["1965"],"Wii Sports got grandparents bowling in the living room."],
+["1965 or 2006: Hannah Montana starts on TV.","2006",["1965"],"Miley Cyrus was 13."],
+["1965 or 2006: High School Musical comes out.","2006",["1965"],"We’re all in this together."],
+["1965 or 2006: Lightning McQueen races onto the screen in Cars.","2006",["1965"],"The town of Radiator Springs is based on real stops along Route 66."],
+["1965 or 2006: Stephen Harper becomes prime minister.","2006",["1965"],"He held the job for almost ten years."],
+["1965 or 2006: The Winter Olympics are held in Turin, Italy.","2006",["1965"],"Cindy Klassen of Winnipeg won five medals there."]
+]}
+};
+</script>
+<script>
+{
+const $=id=>document.getElementById(id), KEY='canoe-trivia-1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const CATS=Object.keys(BANK), Q={};
+for(const c of CATS)for(const [q,a,w,f] of BANK[c].list)Q[q]={c,a,w,f,era:BANK[c].era};
+
+/* Animals sit in a 120 x 82 box; the canoe is drawn over their shoulders. */
+const eye=(x,y,r=2.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#17120f"/><circle cx="${x+.8}" cy="${y-.9}" r=".8" fill="#fff"/>`;
+const ANIMALS=[
+{name:'Moose',hull:'#cf1f2e',art:`<path d="M50 22C38 24 30 18 27 6c4 3 6 5 8 5 0-4 0-7 2-10 2 4 4 7 7 8 0-3 1-6 3-8 2 7 5 12 9 17zM68 22c12 2 20-4 23-16-4 3-6 5-8 5 0-4 0-7-2-10-2 4-4 7-7 8 0-3-1-6-3-8-2 7-5 12-9 17z" fill="#d8ae72"/><path d="M42 68c0-16 4-26 10-30h16c6 6 10 16 10 30z" fill="#5d3a22"/><path d="M48 22l-9 2 8 6zM72 22l9 2-8 6z" fill="#5d3a22"/><path d="M48 24c2-7 22-7 24 0l2 14c6 6 7 18-3 20H57c-9-1-11-12-7-19z" fill="#7b4f30"/><path d="M54 42c6-3 14-3 20 0 4 7 2 15-4 16H58c-6-1-8-9-4-16z" fill="#a4754d"/><circle cx="60" cy="49" r="2" fill="#3a2415"/><circle cx="69" cy="49" r="2" fill="#3a2415"/>${eye(55,31)}${eye(67,31)}`},
+{name:'Beaver',hull:'#f2b632',ink:'#2b1a08',art:`<path d="M38 68c0-14 6-22 12-26h20c7 4 12 12 12 26z" fill="#6b3d1f"/><circle cx="44" cy="20" r="6" fill="#6b3d1f"/><circle cx="76" cy="20" r="6" fill="#6b3d1f"/><ellipse cx="60" cy="33" rx="22" ry="19" fill="#8c5429"/><ellipse cx="60" cy="41" rx="14" ry="10" fill="#c48d56"/><path d="M55 46h10v9H55z" fill="#fff"/><path d="M60 46v9" stroke="#b9a58a"/><ellipse cx="60" cy="35" rx="5.500" ry="4" fill="#2b170b"/>${eye(50,28)}${eye(70,28)}`},
+{name:'Loon',hull:'#2c4fa3',art:`<path d="M34 68c0-14 8-22 16-24h18c10 4 14 14 14 24z" fill="#1b2226"/><path d="M40 60h3m6-6h3m5 6h3m6-6h3m4 7h3m-33 3h3m14 0h3" stroke="#fff" stroke-width="3"/><path d="M48 50c-2-12-3-20 0-28C52 9 72 8 75 23l23 6-24 7c-3 4-5 8-4 14z" fill="#1b2226"/><path d="M75 23l23 6-24 7c2-4 2-9 1-13z" fill="#4a565c"/><path d="M48 40h22M48 45h22" stroke="#fff" stroke-width="3.500" stroke-dasharray="2.500 2"/><circle cx="66" cy="23" r="3.600" fill="#e2202d"/><circle cx="66.500" cy="23" r="1.600" fill="#17120f"/>`},
+{name:'Polar bear',hull:'#e2602b',art:`<path d="M36 68c0-16 6-24 14-28h20c9 4 14 14 14 28z" fill="#dfe8ea"/><circle cx="44" cy="16" r="7" fill="#dfe8ea"/><circle cx="76" cy="16" r="7" fill="#dfe8ea"/><circle cx="44" cy="17" r="3.500" fill="#a9bcc2"/><circle cx="76" cy="17" r="3.500" fill="#a9bcc2"/><ellipse cx="60" cy="32" rx="22" ry="20" fill="#fff"/><ellipse cx="60" cy="41" rx="11" ry="9" fill="#e6edef"/><ellipse cx="60" cy="37" rx="5.500" ry="4" fill="#17120f"/><path d="M60 41v4m-5 1q5 4 10 0" stroke="#17120f" stroke-width="1.800" fill="none" stroke-linecap="round"/>${eye(51,28)}${eye(69,28)}`},
+{name:'Goose',hull:'#7a2d63',art:`<path d="M32 68c2-14 10-20 20-22h18c10 4 14 12 14 22z" fill="#8a6b4f"/><path d="M50 58c-1-14-3-26 0-36C54 8 74 8 77 23l18 5c1 3-2 5-5 5l-15 1c-5 6-6 14-4 24z" fill="#1c1a1a"/><path d="M58 24c4 0 10 6 9 12-3 4-13 3-14-2 0-4 1-9 5-10z" fill="#fff"/>${`<circle cx="69" cy="20" r="2.400" fill="#fff"/><circle cx="69.500" cy="20" r="1.400" fill="#000"/>`}`},
+{name:'Fox',hull:'#f4f1ea',ink:'#2b1a08',art:`<path d="M40 68c0-14 6-22 12-26h16c7 4 12 12 12 26z" fill="#c4521c"/><path d="M38 28L38 4l17 11zM82 28L82 4 65 15z" fill="#de6726"/><path d="M42 20l0-9 8 6zM78 20l0-9-8 6z" fill="#3a1c10"/><path d="M36 26c4-14 44-14 48 0-2 14-14 26-24 30-10-4-22-16-24-30z" fill="#e87430"/><path d="M36 26c10 2 20 10 24 20 4-10 14-18 24-20-2 14-14 26-24 30-10-4-22-16-24-30z" fill="#fff"/><ellipse cx="60" cy="53" rx="5" ry="4" fill="#17120f"/>${eye(51,29)}${eye(69,29)}`}
+];
+const canoe=(p,score)=>{const a=ANIMALS[p.a];return `<svg viewBox="0 0 120 86" role="img" aria-label="${esc(p.name)}, ${a.name.toLowerCase()}${score==null?'':', '+score+(score===1?' point':' points')}">
+${score==null?'':`<path d="M14 62V14" stroke="#6b4420" stroke-width="3"/><path d="M-2 10h32v21H-2z" fill="#fff"/><text x="14" y="26.500" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="800" font-size="17" fill="#8a101c">${score}</text>`}
+${a.art}<path d="M2 52q4 8 14 9 44 7 88 0 10-1 14-9 3 18-9 27-4 4-12 4H23q-8 0-12-4Q-1 70 2 52z" fill="${a.hull}"/><path d="M5 71q3 6 7 8 4 4 11 4h74q8 0 12-4 4-3 6-8-55 9-110 0z" fill="#0000002e"/><path d="M2 52q4 8 14 9 44 7 88 0 10-1 14-9" fill="none" stroke="#fff" stroke-opacity=".65" stroke-width="2.500"/><text x="60" y="77.500" text-anchor="middle" font-family="Overpass,sans-serif" font-weight="800" font-size="16.5" fill="${a.ink||'#fff'}">${esc(p.name)}</text></svg>`};
+
+const pines=[[20,1.1],[62,.8],[104,1.25],[150,.7],[330,.6],[366,.8],[700,.7],[735,.95],[960,.8],[1000,1.15],[1046,.85],[1090,1.3],[1140,.9],[1180,1.1]];
+$('hills').innerHTML=`<circle cx="760" cy="196" r="58" fill="var(--sun)"/><path d="M0 230Q120 150 250 205T520 190T800 215T1010 160T1200 210V286H0z" fill="var(--far)"/><path d="M0 250Q160 200 320 246T640 240T900 250T1200 225V286H0z" fill="var(--mid)"/><path d="M0 270Q90 252 190 272T420 274T690 274T930 268T1200 262V286H0z" fill="var(--pine)"/>`+pines.map(([x,s])=>`<path transform="translate(${x} 276) scale(${s})" d="M0-84L14-56H7L20-34H10L25-8H4V4H-4V-8H-25L-10-34H-20L-7-56H-14z" fill="var(--pine)"/>`).join('');
+
+const fresh=()=>({v:1,screen:'home',players:[{id:1,name:'Mom',a:0,era:'then'},{id:2,name:'Dad',a:1,era:'then'},{id:3,name:'Sister',a:2,era:'now'},{id:4,name:'Me',a:3,era:'now'}],mode:'all',len:20,timer:0,cats:[...CATS],rounds:[],i:0,seen:[]});
+let S=fresh(), tick=0, left=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const pts=(p,r)=>!r.right.includes(p.id)?0:Q[r.q].era&&Q[r.q].era!==p.era?2:1;
+const score=p=>S.rounds.reduce((n,r)=>n+pts(p,r),0);
+const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+
+/* How many questions a game will really have. */
+const total=()=>{const pool=S.cats.reduce((n,c)=>n+BANK[c].list.length,0),k=S.players.length;
+  return S.mode==='turns'?Math.min(Math.ceil(S.len/k),Math.floor(pool/k))*k:Math.min(S.len,pool)};
+
+/* Deal evenly across categories, and hold back questions played before until a category runs out. */
+const pickFrom=(c,skip)=>{const all=BANK[c].list.map(x=>x[0]).filter(q=>!skip.has(q));if(!all.length)return null;
+  let pool=all.filter(q=>!S.seen.includes(q));
+  if(!pool.length){S.seen=S.seen.filter(q=>Q[q]&&Q[q].c!==c);pool=all}
+  return shuffle(pool)[0]};
+const makeRound=q=>({q,opts:Q[q].w.length===1?['1965','2006']:shuffle([Q[q].a,...Q[q].w]),right:[],pick:null,shown:false});
+const deal=()=>{const n=total(),out=[],used=new Set();
+  while(out.length<n)for(const c of shuffle(S.cats)){if(out.length>=n)break;const q=pickFrom(c,used);if(q){used.add(q);out.push(makeRound(q))}}
+  return out};
+const see=()=>{const q=S.rounds[S.i]?.q;if(q&&!S.seen.includes(q))S.seen.push(q)};
+
+function lake(){
+  const home=S.screen==='home',pl=S.players,sc=pl.map(score),top=Math.max(...sc,1);
+  const goal=S.screen==='end'?top:Math.max(S.rounds.length/(S.mode==='turns'?pl.length:1),top);
+  $('lake').classList.toggle('home',home);$('lake').style.setProperty('--n',pl.length);$('hero').hidden=!home;
+  const box=$('canoes'),rest=[.42,.08,.62,.24,.5,.12];
+  while(box.children.length>pl.length)box.lastChild.remove();
+  while(box.children.length<pl.length){const d=document.createElement('div');d.className='canoe';box.append(d)}
+  pl.forEach((p,k)=>{const d=box.children[k];d.innerHTML=canoe(p,home?null:sc[k]);d.style.setProperty('--k',k);d.style.setProperty('--f',home?rest[k]:sc[k]/goal)});
+}
+const chips=(key,list)=>`<div class="set">${list.map(([v,t])=>`<button id="${key}-${v}" data-set="${key}" data-v="${v}" aria-pressed="${key==='cats'?S.cats.includes(v):S[key]===v}">${t}</button>`).join('')}</div>`;
+
+const VIEWS={
+home:()=>{const n=total();return `<section class="panel"><h2>Who’s paddling?</h2><p>Tap an animal to change it. “Grew up in” sets who earns double points: a right answer about the other generation’s years is worth two.</p>
+<div id="crew">${S.players.map(p=>`<div class="mate"><button data-animal="${p.id}" id="an-${p.id}" aria-label="Change animal for ${esc(p.name)}">${canoe({...p,name:''},null)}</button><input id="nm-${p.id}" data-name="${p.id}" value="${esc(p.name)}" maxlength="10" aria-label="Player name" autocomplete="off"><button class="x" id="rm-${p.id}" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}" ${S.players.length<3?'hidden':''}>×</button><label for="er-${p.id}">Grew up in<select id="er-${p.id}" data-era="${p.id}"><option value="then" ${p.era==='then'?'selected':''}>the 70s and 80s</option><option value="now" ${p.era==='now'?'selected':''}>the 2000s or later</option></select></label></div>`).join('')}</div>
+${S.players.length<6?'<button class="ghost" id="add">Add a player</button>':''}</section>
+<section class="panel"><h2>Set up the race</h2>
+<fieldset><legend>How to play</legend>${chips('mode',[['all','Everyone answers'],['turns','Take turns']])}<p class="note" style="margin-top:8px">${S.mode==='all'?'Put this on a screen everyone can see and read each question aloud. On “three”, everyone holds up one to four fingers for their answer. Reveal it, then tap who was right.':'Each question is for one player, who taps an answer. Pass the phone or shout it out.'}</p></fieldset>
+<fieldset><legend>Questions</legend>${chips('len',[[10,'10'],[20,'20'],[30,'30'],[50,'50']])}</fieldset>
+<fieldset><legend>Timer</legend>${chips('timer',[[0,'Off'],[20,'20 seconds'],[40,'40 seconds']])}</fieldset>
+<fieldset><legend>Categories</legend>${chips('cats',CATS.map(c=>[c,BANK[c].name]))}</fieldset>
+<div class="acts" style="margin-top:0"><button class="go" id="start2">Start the race</button><span>${n} questions${S.mode==='turns'?`, ${n/S.players.length} each`:''}</span></div></section>`},
+
+play:()=>{const r=S.rounds[S.i],q=Q[r.q],all=S.mode==='all',me=S.players[S.i%S.players.length],who=q.era?S.players.filter(p=>p.era!==q.era&&(all||p===me)):[];
+return `<div class="meta"><span>${BANK[q.c].name}</span><span>Question ${S.i+1} of ${S.rounds.length}</span></div>
+${S.timer&&!r.shown?'<div id="time"><b style="width:100%"></b></div><p id="up" role="status"></p>':''}
+${who.length?`<div class="double">Double points for ${esc(and(who.map(p=>p.name)))}</div>`:''}
+<h2 id="q" tabindex="-1">${all?'':esc(me.name)+': '}${esc(r.q)}</h2>
+<ol id="opts">${r.opts.map((o,k)=>{const ok=o===q.a,cls=r.shown?(ok?' right':' miss'):'',tag=r.shown?(ok?'<em>✓ Right</em>':r.pick===k?'<em>Your pick</em>':''):'',body=`<span>${k+1}</span>${esc(o)}${tag}`;
+return `<li>${all||r.shown?`<div class="plank${cls}">${body}</div>`:`<button class="plank" id="op-${k}" data-pick="${k}">${body}</button>`}</li>`}).join('')}</ol>
+${r.shown?`<p class="fact" role="status">${all?'':r.right.length?`<b>+${pts(me,r)} for ${esc(me.name)}.</b> `:'<b>Not this time.</b> '}${esc(q.f)}</p>`:''}
+${r.shown&&all?`<b id="wh">Who got it right?</b><div class="who" role="group" aria-labelledby="wh">${S.players.map(p=>{const on=r.right.includes(p.id);return `<button id="who-${p.id}" data-who="${p.id}" aria-pressed="${on}">${on?'✓ ':''}${esc(p.name)}${on?' +'+pts(p,r):''}</button>`}).join('')}</div>`:''}
+<div class="acts">${r.shown?`<button class="go" id="next">${S.i+1<S.rounds.length?'Next question':'See who won'}</button>`:all?'<button class="go" id="reveal">Reveal the answer</button>':''}
+${r.shown&&!all?'<button class="plain" id="undo">Undo answer</button>':''}${r.shown?'':'<button class="plain" id="skip">Swap question</button>'}${S.i?'<button class="plain" id="back">Previous</button>':''}<button class="plain end" id="end">End race</button></div>`},
+
+end:()=>{const rows=S.players.map(p=>{const n={};S.rounds.forEach(r=>{if(r.right.includes(p.id))n[Q[r.q].c]=(n[Q[r.q].c]||0)+1});
+  const best=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];return{p,s:score(p),best:best&&BANK[best[0]].name,hits:Object.values(n).reduce((a,b)=>a+b,0)}}).sort((a,b)=>b.s-a.s);
+  const top=rows[0].s,w=rows.filter(r=>r.s===top).map(r=>r.p.name),done=S.rounds.at(-1).shown;
+return `<h2 class="win" id="q" tabindex="-1">${!top?'Nobody left the shore':w.length>1?'Tie at the dock: '+esc(and(w)):'First to the dock: '+esc(w[0])}</h2>
+<ol id="board">${rows.map(r=>`<li>${canoe(r.p,null)}<div><b>${esc(r.p.name)}</b>${r.hits} right${r.best?`. Strongest in ${r.best}`:''}</div><strong>${r.s}</strong></li>`).join('')}</ol>
+<div class="acts"><button class="go" id="again">Race again</button><button class="plain" id="home">Change players or settings</button><button class="plain" id="resume">${done?'Fix the last answer':'Back to the race'}</button></div>`}
+};
+
+function clock(){
+  clearInterval(tick);const r=S.rounds[S.i];
+  if(S.screen!=='play'||!S.timer||r.shown)return;
+  if(!left)left=Date.now()+S.timer*1000;
+  const step=()=>{const f=Math.max(0,(left-Date.now())/(S.timer*1000)),b=document.querySelector('#time b');if(!b)return clearInterval(tick);
+    b.style.width=f*100+'%';if(!f){clearInterval(tick);$('up').textContent=S.mode==='all'?'Time’s up. Fingers in the air!':'Time’s up. Lock in an answer!'}};
+  step();tick=setInterval(step,200);
+}
+function draw(move){
+  const f=document.activeElement?.id;
+  if(move)left=0;
+  lake();$('main').innerHTML=VIEWS[S.screen]();clock();save();
+  if(move==='top'){scrollTo(0,0);$('q')?.focus({preventScroll:true})}else if(f)($(f)||$('next')||$('reveal'))?.focus({preventScroll:true});
+}
+const go=(screen,i=S.i)=>{S.screen=screen;S.i=i;if(screen==='play')see();draw('top')};
+const begin=()=>{S.players.forEach((p,k)=>p.name=p.name.trim()||'Player '+(k+1));S.rounds=deal();go('play',0)};
+const mate=id=>S.players.find(p=>p.id===+id);
+const nextAnimal=from=>{for(let k=1;k<=6;k++){const a=(from+k)%6;if(!S.players.some(p=>p.a===a))return a}return from};
+
+const CLICK={
+start:begin,start2:begin,again:begin,
+add(){S.players.push({id:Math.max(...S.players.map(p=>p.id))+1,name:'Player '+(S.players.length+1),a:nextAnimal(5),era:'now'});draw()},
+reveal(){S.rounds[S.i].shown=true;draw()},
+next(){S.i+1<S.rounds.length?go('play',S.i+1):go('end')},
+back(){go('play',S.i-1)},
+undo(){Object.assign(S.rounds[S.i],{shown:false,pick:null,right:[]});draw(1)},
+skip(){const used=new Set(S.rounds.map(r=>r.q)),c=Q[S.rounds[S.i].q].c;let q=pickFrom(c,used);
+  for(const o of shuffle(S.cats))q=q||pickFrom(o,used);
+  if(q){S.rounds[S.i]=makeRound(q);go('play')}else $('skip').textContent='No spare questions left'},
+end(){go('end')},home(){S.rounds=[];go('home',0)},resume(){go('play')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(CLICK[b.id])return CLICK[b.id]();
+  if(d.pick){const r=S.rounds[S.i],p=S.players[S.i%S.players.length];r.pick=+d.pick;r.shown=true;r.right=r.opts[r.pick]===Q[r.q].a?[p.id]:[]}
+  else if(d.who){const r=S.rounds[S.i],id=+d.who;r.right=r.right.includes(id)?r.right.filter(x=>x!==id):[...r.right,id]}
+  else if(d.animal){const p=mate(d.animal);p.a=nextAnimal(p.a)}
+  else if(d.drop)S.players=S.players.filter(p=>p.id!==+d.drop);
+  else if(d.set==='cats'){const on=S.cats.includes(d.v);if(on&&S.cats.length===1)return;S.cats=on?S.cats.filter(c=>c!==d.v):[...S.cats,d.v]}
+  else if(d.set)S[d.set]=d.set==='mode'?d.v:+d.v;
+  else return;
+  draw()});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.name){mate(d.name).name=e.target.value;lake();save()}});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.era){mate(d.era).era=e.target.value;save()}});
+
+const start=data=>{let old=data&&data.v?data:null;
+  if(!old)try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(old&&old.v===1){S={...fresh(),...old};S.cats=S.cats.filter(c=>BANK[c]);if(!S.cats.length)S.cats=[...CATS];
+    if(S.rounds.some(r=>!Q[r.q]||!r.opts.includes(Q[r.q].a))||(S.screen!=='home'&&!S.rounds[S.i]))Object.assign(S,{screen:'home',rounds:[],i:0})}
+  draw()};
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
