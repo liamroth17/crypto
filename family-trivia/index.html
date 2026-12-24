@@ -81,6 +81,20 @@ fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:800;padding:0;mar
 #board li:first-child{outline:5px solid var(--red)}
 .win{font-size:clamp(32px,5.5vw,52px)}
 @media(max-width:480px){#board li{grid-template-columns:72px minmax(0,1fr) auto}.acts .end{margin-left:0}}
+#join{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(18px,4vw,44px);align-items:start}
+#lake.strip{height:calc(var(--sky) + 12px)}.strip #canoes,.strip #dock,.strip #flag{display:none}
+#join svg.qr{width:100%;display:block;background:#fff;border-radius:12px}
+#join h2{font-size:clamp(26px,4vw,40px)}#join code{font:700 16px/1.4 Overpass,sans-serif;overflow-wrap:anywhere}
+#join ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+#join li{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:10px;padding:6px 6px 6px 14px;min-height:56px}#join li b{flex:1}
+#join li button{min-width:44px;background:transparent;font-size:24px;line-height:1;padding:4px}
+@media(max-width:640px){#join{grid-template-columns:minmax(0,1fr)}#join svg.qr{max-width:280px;margin:auto}}
+.phone #lake{display:none}.phone main{max-width:560px;padding-top:18px}
+.phone #opts{grid-template-columns:minmax(0,1fr)}.phone #q{font-size:clamp(23px,6.5vw,32px)}
+.me{display:flex;align-items:center;gap:14px;font-size:19px;font-weight:800}.me svg{width:92px;flex:none}.me span{margin-left:auto}
+.plank.mine{outline:4px solid #fff;outline-offset:2px}.big{font-size:clamp(30px,9vw,44px)}
+.pickme{display:grid;gap:10px;margin:18px 0}.pickme button{display:flex;align-items:center;gap:16px;background:var(--panel);color:var(--ink);font-size:21px;padding:8px 16px}.pickme svg{width:84px;flex:none}
+.pickme button:disabled{opacity:.5;cursor:default}.pickme small{margin-left:auto;font-size:15px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -372,7 +386,9 @@ const pines=[[20,1.1],[62,.8],[104,1.25],[150,.7],[330,.6],[366,.8],[700,.7],[73
 $('hills').innerHTML=`<circle cx="760" cy="196" r="58" fill="var(--sun)"/><path d="M0 230Q120 150 250 205T520 190T800 215T1010 160T1200 210V286H0z" fill="var(--far)"/><path d="M0 250Q160 200 320 246T640 240T900 250T1200 225V286H0z" fill="var(--mid)"/><path d="M0 270Q90 252 190 272T420 274T690 274T930 268T1200 262V286H0z" fill="var(--pine)"/>`+pines.map(([x,s])=>`<path transform="translate(${x} 276) scale(${s})" d="M0-84L14-56H7L20-34H10L25-8H4V4H-4V-8H-25L-10-34H-20L-7-56H-14z" fill="var(--pine)"/>`).join('');
 
 const FIRST=['canada','screen','music','food','sport','world','then','now','years'];
-const fresh=()=>({v:1,known:[...CATS],screen:'home',players:[{id:1,name:'Mom',a:0,era:'then'},{id:2,name:'Dad',a:1,era:'then'},{id:3,name:'Sister',a:2,era:'now'},{id:4,name:'Me',a:3,era:'now'}],mode:'all',len:20,timer:0,cats:[...CATS],rounds:[],i:0,seen:[]});
+/* Phones can only join when the page is on an ordinary website: not a local file, and not inside Claude. */
+const CAN=/^https?:$/.test(location.protocol)&&self===top&&!window.claude;
+const fresh=()=>({v:1,room:'',phones:{},known:[...CATS],screen:'home',players:[{id:1,name:'Mom',a:0,era:'then'},{id:2,name:'Dad',a:1,era:'then'},{id:3,name:'Sister',a:2,era:'now'},{id:4,name:'Me',a:3,era:'now'}],mode:'all',len:20,timer:0,cats:[...CATS],rounds:[],i:0,seen:[]});
 let S=fresh(), tick=0, left=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const pts=(p,r)=>!r.right.includes(p.id)?0:Q[r.q].era&&Q[r.q].era!==p.era?2:1;
@@ -388,20 +404,20 @@ const pickFrom=(c,skip)=>{const all=BANK[c].list.map(x=>x[0]).filter(q=>!skip.ha
   let pool=all.filter(q=>!S.seen.includes(q));
   if(!pool.length){S.seen=S.seen.filter(q=>Q[q]&&Q[q].c!==c);pool=all}
   return shuffle(pool)[0]};
-const makeRound=q=>({q,opts:Q[q].w.length===1?['1965','2006']:shuffle([Q[q].a,...Q[q].w]),right:[],pick:null,shown:false});
+const makeRound=q=>({q,opts:Q[q].w.length===1?['1965','2006']:shuffle([Q[q].a,...Q[q].w]),right:[],pick:null,picks:{},shown:false});
 const deal=()=>{const n=total(),out=[],used=new Set();
   while(out.length<n)for(const c of shuffle(S.cats)){if(out.length>=n)break;const q=pickFrom(c,used);if(q){used.add(q);out.push(makeRound(q))}}
   return out};
 const see=()=>{const q=S.rounds[S.i]?.q;if(q&&!S.seen.includes(q))S.seen.push(q)};
 
 function lake(){
-  const home=S.screen==='home',pl=S.players,sc=pl.map(score),top=Math.max(...sc,1);
+  const home=S.screen==='home',idle=home||S.screen==='lobby',pl=S.players,sc=pl.map(score),top=Math.max(...sc,1);
   const goal=S.screen==='end'?top:Math.max(S.rounds.length/(S.mode==='turns'?pl.length:1),top);
-  $('lake').classList.toggle('home',home);$('lake').style.setProperty('--n',pl.length);$('hero').hidden=!home;
+  $('lake').classList.toggle('home',home);$('lake').classList.toggle('strip',S.screen==='lobby');$('lake').style.setProperty('--n',pl.length);$('hero').hidden=!home;
   const box=$('canoes'),rest=[.42,.08,.62,.24,.5,.12];
   while(box.children.length>pl.length)box.lastChild.remove();
   while(box.children.length<pl.length){const d=document.createElement('div');d.className='canoe';box.append(d)}
-  pl.forEach((p,k)=>{const d=box.children[k];d.innerHTML=canoe(p,home?null:sc[k]);d.style.setProperty('--k',k);d.style.setProperty('--f',home?rest[k]:sc[k]/goal)});
+  pl.forEach((p,k)=>{const d=box.children[k];d.innerHTML=canoe(p,idle?null:sc[k]);d.style.setProperty('--k',k);d.style.setProperty('--f',idle?rest[k]:sc[k]/goal)});
 }
 const chips=(key,list)=>`<div class="set">${list.map(([v,t])=>`<button id="${key}-${v}" data-set="${key}" data-v="${v}" aria-pressed="${key==='cats'?S.cats.includes(v):S[key]===v}">${t}</button>`).join('')}</div>`;
 
@@ -410,13 +426,19 @@ home:()=>{const n=total();return `<section class="panel"><h2>Who’s paddling?</
 <div id="crew">${S.players.map(p=>`<div class="mate"><button data-animal="${p.id}" id="an-${p.id}" aria-label="Change animal for ${esc(p.name)}">${canoe({...p,name:''},null)}</button><input id="nm-${p.id}" data-name="${p.id}" value="${esc(p.name)}" maxlength="10" aria-label="Player name" autocomplete="off"><button class="x" id="rm-${p.id}" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}" ${S.players.length<3?'hidden':''}>×</button><label for="er-${p.id}">Grew up in<select id="er-${p.id}" data-era="${p.id}"><option value="then" ${p.era==='then'?'selected':''}>the 70s and 80s</option><option value="now" ${p.era==='now'?'selected':''}>the 2000s or later</option></select></label></div>`).join('')}</div>
 ${S.players.length<6?'<button class="ghost" id="add">Add a player</button>':''}</section>
 <section class="panel"><h2>Set up the race</h2>
-<fieldset><legend>How to play</legend>${chips('mode',[['all','Everyone answers'],['turns','Take turns']])}<p class="note" style="margin-top:8px">${S.mode==='all'?'Put this on a screen everyone can see and read each question aloud. On “three”, everyone holds up one to four fingers for their answer. Reveal it, then tap who was right.':'Each question is for one player, who taps an answer. Pass the phone or shout it out.'}</p></fieldset>
+<fieldset><legend>How to play</legend>${chips('mode',[['all','Everyone answers'],['turns','Take turns'],...(CAN?[['phones','Everyone on their own phone']]:[])])}<p class="note" style="margin-top:8px">${S.mode==='phones'?'Put this on a screen everyone can see. Next you get a QR code: everyone scans it, taps their name, and answers on their own phone.':S.mode==='all'?'Put this on a screen everyone can see and read each question aloud. On “three”, everyone holds up one to four fingers for their answer. Reveal it, then tap who was right.':'Each question is for one player, who taps an answer. Pass the phone or shout it out.'}</p></fieldset>
 <fieldset><legend>Questions</legend>${chips('len',[[10,'10'],[20,'20'],[30,'30'],[50,'50']])}</fieldset>
 <fieldset><legend>Timer</legend>${chips('timer',[[0,'Off'],[20,'20 seconds'],[40,'40 seconds']])}</fieldset>
 <fieldset><legend>Categories</legend>${chips('cats',CATS.map(c=>[c,BANK[c].name]))}</fieldset>
 <div class="acts" style="margin-top:0"><button class="go" id="start2">Start the race</button><span>${n} questions${S.mode==='turns'?`, ${n/S.players.length} each`:''}</span></div></section>`},
 
-play:()=>{const r=S.rounds[S.i],q=Q[r.q],all=S.mode==='all',me=S.players[S.i%S.players.length],who=q.era?S.players.filter(p=>p.era!==q.era&&(all||p===me)):[];
+lobby:()=>{const url=joinURL(),on=S.players.filter(p=>holder(p.id)).length;return `<section class="panel" id="join"><div>${NET.ok?qr(url):''}<p role="status" style="margin:12px 0 0">${NET.ok?`<code>${esc(url)}</code>`:esc(NET.status)}</p></div>
+<div><h2 id="q" tabindex="-1">Scan to join</h2><p>Point your phone’s camera at the code and tap your name. It works best when everyone is on the same Wi-Fi.</p>
+<ul>${S.players.map(p=>`<li><b>${esc(p.name)}</b>${holder(p.id)?'✓ Joined':'No phone yet'}${!holder(p.id)&&S.players.length>2?`<button id="rm-${p.id}" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}">×</button>`:'<i style="width:8px"></i>'}</li>`).join('')}</ul>
+<p class="note" style="margin-top:12px">Anyone without a phone can call out their answer. Tap their name after each reveal if they were right.</p>
+<div class="acts"><button class="go" id="launch" ${on?'':'disabled style="opacity:.5"'}>Start the race</button><button class="ghost" id="home" style="margin:0">Back to setup</button></div></div></section>`},
+
+play:()=>{const r=S.rounds[S.i],q=Q[r.q],all=S.mode!=='turns',me=S.players[S.i%S.players.length],who=q.era?S.players.filter(p=>p.era!==q.era&&(all||p===me)):[];
 return `<div class="meta"><span>${BANK[q.c].name}</span><span>Question ${S.i+1} of ${S.rounds.length}</span></div>
 ${S.timer&&!r.shown?'<div id="time"><b style="width:100%"></b></div><p id="up" role="status"></p>':''}
 ${who.length?`<div class="double">Double points for ${esc(and(who.map(p=>p.name)))}</div>`:''}
@@ -425,6 +447,7 @@ ${who.length?`<div class="double">Double points for ${esc(and(who.map(p=>p.name)
 return `<li>${all||r.shown?`<div class="plank${cls}">${body}</div>`:`<button class="plank" id="op-${k}" data-pick="${k}">${body}</button>`}</li>`}).join('')}</ol>
 ${r.shown?`<p class="fact" role="status">${all?'':r.right.length?`<b>+${pts(me,r)} for ${esc(me.name)}.</b> `:'<b>Not this time.</b> '}${esc(q.f)}</p>`:''}
 ${r.shown&&all?`<b id="wh">Who got it right?</b><div class="who" role="group" aria-labelledby="wh">${S.players.map(p=>{const on=r.right.includes(p.id);return `<button id="who-${p.id}" data-who="${p.id}" aria-pressed="${on}">${on?'✓ ':''}${esc(p.name)}${on?' +'+pts(p,r):''}</button>`}).join('')}</div>`:''}
+${S.mode==='phones'&&!r.shown?`<p class="fact" role="status">${esc(waiting(r))}</p>`:''}
 <div class="acts">${r.shown?`<button class="go" id="next">${S.i+1<S.rounds.length?'Next question':'See who won'}</button>`:all?'<button class="go" id="reveal">Reveal the answer</button>':''}
 ${r.shown&&!all?'<button class="plain" id="undo">Undo answer</button>':''}${r.shown?'':'<button class="plain" id="skip">Swap question</button>'}${S.i?'<button class="plain" id="back">Previous</button>':''}<button class="plain end" id="end">End race</button></div>`},
 
@@ -441,24 +464,128 @@ function clock(){
   if(S.screen!=='play'||!S.timer||r.shown)return;
   if(!left)left=Date.now()+S.timer*1000;
   const step=()=>{const f=Math.max(0,(left-Date.now())/(S.timer*1000)),b=document.querySelector('#time b');if(!b)return clearInterval(tick);
-    b.style.width=f*100+'%';if(!f){clearInterval(tick);$('up').textContent=S.mode==='all'?'Time’s up. Fingers in the air!':'Time’s up. Lock in an answer!'}};
+    b.style.width=f*100+'%';if(!f){clearInterval(tick);if(S.mode==='phones'){reveal();return draw()}$('up').textContent=S.mode==='all'?'Time’s up. Fingers in the air!':'Time’s up. Lock in an answer!'}};
   step();tick=setInterval(step,200);
 }
 function draw(move){
   const f=document.activeElement?.id;
   if(move)left=0;
-  lake();$('main').innerHTML=VIEWS[S.screen]();clock();save();
+  lake();$('main').innerHTML=VIEWS[S.screen]();clock();save();hostNet();push();
   if(move==='top'){scrollTo(0,0);$('q')?.focus({preventScroll:true})}else if(f)($(f)||$('next')||$('reveal'))?.focus({preventScroll:true});
 }
+draw.quiet=()=>{$('main').innerHTML=VIEWS[S.screen]()};
 const go=(screen,i=S.i)=>{S.screen=screen;S.i=i;if(screen==='play')see();draw('top')};
 const begin=()=>{S.players.forEach((p,k)=>p.name=p.name.trim()||'Player '+(k+1));S.rounds=deal();go('play',0)};
 const mate=id=>S.players.find(p=>p.id===+id);
 const nextAnimal=from=>{for(let k=1;k<=6;k++){const a=(from+k)%6;if(!S.players.some(p=>p.a===a))return a}return from};
 
+const enter=()=>S.mode==='phones'?go('lobby',0):begin();
+
+/* PHONES. The big screen is the host and keeps the score. Each phone connects straight to it (WebRTC);
+   PeerJS's free public server only introduces them. Every message to a phone is the whole of what it should show. */
+const NET={peer:null,ok:false,loading:false,status:'Getting the code ready…',conns:new Map()};
+const rand=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+const joinURL=()=>location.origin+location.pathname+'#join-'+S.room;
+const lib=(src,name)=>window[name]?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
+const qr=text=>{const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;
+  return `<svg class="qr" viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="QR code to join the game"><path d="${d}" fill="#000"/></svg>`};
+const holder=id=>[...NET.conns.keys()].find(t=>S.phones[t]===id);
+const owned=id=>Object.values(S.phones).includes(id);
+const waiting=r=>{const w=S.players.filter(p=>holder(p.id)&&!(p.id in (r.picks||{}))).map(p=>p.name),out=S.players.filter(p=>!holder(p.id)).map(p=>p.name);
+  return (w.length?'Waiting for '+and(w)+'.':'Every phone has answered.')+(out.length?' '+and(out)+(out.length>1?', call out your answers.':', call out your answer.'):'')};
+const reveal=()=>{const r=S.rounds[S.i];if(r.shown)return;r.shown=true;const k=r.opts.indexOf(Q[r.q].a);
+  if(S.mode==='phones')r.right=S.players.filter(p=>r.picks?.[p.id]===k).map(p=>p.id)};
+const update=()=>S.screen==='home'?push():draw();
+
+function hostNet(){
+  if(S.mode!=='phones'){const p=NET.peer;NET.peer=null;NET.ok=false;NET.conns.clear();p?.destroy();return}
+  if(!CAN||NET.peer||NET.loading||S.screen==='home')return;
+  if(!S.room){S.room=rand(8);save()}
+  NET.loading=true;
+  Promise.all([lib('peerjs.min.js','Peer'),lib('qrcode.js','qrcode')]).then(openRoom).catch(()=>retryRoom()).finally(()=>NET.loading=false);
+}
+function retryRoom(){NET.status='Can’t reach the joining service. Check the internet connection. Trying again…';if(S.screen==='lobby'&&!NET.ok)draw.quiet();setTimeout(hostNet,3000)}
+function openRoom(){
+  const p=NET.peer=new Peer('canoe-'+S.room,window.PEER_OPTIONS||{});
+  p.on('open',()=>{NET.ok=true;if(S.screen==='lobby')draw()});
+  p.on('connection',c=>{c.on('data',m=>hear(c,m));c.on('close',()=>lose(c))});
+  p.on('disconnected',()=>setTimeout(()=>{if(NET.peer===p&&!p.destroyed&&p.disconnected)p.reconnect()},2000));
+  p.on('error',()=>{});
+  p.on('close',()=>{if(NET.peer===p){NET.peer=null;NET.ok=false;retryRoom()}});
+}
+function lose(c){if(NET.conns.get(c.token)===c){NET.conns.delete(c.token);update()}}
+setInterval(()=>{for(const c of [...NET.conns.values()])if(Date.now()-c.seen>12000){c.close();lose(c)}},3000);
+
+function hear(c,m){ /* phones are untrusted: check everything */
+  if(!m||typeof m!=='object')return;c.seen=Date.now();
+  if(m.t==='hello'){if(typeof m.token!=='string'||!/^[a-z0-9]{12,40}$/.test(m.token))return;
+    const old=NET.conns.get(m.token);c.token=m.token;NET.conns.set(m.token,c);if(old&&old!==c)old.close();return update()}
+  if(!c.token||NET.conns.get(c.token)!==c)return;
+  if(m.t==='ping')return void c.send({t:'pong'});
+  if(S.screen==='home')return;
+  const mine=S.phones[c.token];
+  if(m.t==='claim'){if(!mate(m.id)||holder(+m.id))return;for(const t in S.phones)if(S.phones[t]===+m.id)delete S.phones[t];S.phones[c.token]=+m.id}
+  else if(m.t==='new'){const name=typeof m.name==='string'?m.name.trim().slice(0,10):'';if(!name||S.players.length>5||mine)return;
+    const id=Math.max(...S.players.map(p=>p.id))+1;S.players.push({id,name,a:nextAnimal(5),era:m.era==='then'?'then':'now'});S.phones[c.token]=id}
+  else if(m.t==='leave')delete S.phones[c.token];
+  else if(m.t==='pick'){const r=S.rounds[S.i];if(S.screen!=='play'||!mate(mine)||r.shown||m.q!==r.q||!Number.isInteger(m.k)||!(m.k in r.opts))return;
+    (r.picks||={})[mine]=m.k;
+    if(S.players.every(p=>holder(p.id)?p.id in r.picks:owned(p.id)))reveal()}
+  else return;
+  draw();
+}
+function push(){for(const [t,c] of NET.conns)if(c.open)c.send(view(t))}
+function view(t){
+  const p=mate(S.phones[t]),v={t:'state',screen:S.screen,full:S.players.length>5,you:p?{...p,score:score(p)}:null,crew:S.players.map(x=>({id:x.id,name:x.name,a:x.a,free:!holder(x.id)}))};
+  if(S.screen==='play'){const r=S.rounds[S.i],q=Q[r.q];
+    Object.assign(v,{q:r.q,opts:r.opts,n:S.i+1,of:S.rounds.length,cat:BANK[q.c].name,shown:r.shown,pick:p?r.picks?.[p.id]??null:null,dbl:!!(p&&q.era&&q.era!==p.era)});
+    if(r.shown)Object.assign(v,{a:q.a,f:q.f,got:p?pts(p,r):0})}
+  if(S.screen==='end'){const sc=S.players.map(score),top=Math.max(...sc);
+    Object.assign(v,{place:p?1+sc.filter(x=>x>score(p)).length:0,win:S.players.filter((x,k)=>sc[k]===top).map(x=>x.name)})}
+  return v;
+}
+
+/* What a phone shows after scanning. It keeps nothing but a random token, so it can find its canoe again after a dropped connection. */
+function phone(room){
+  document.body.className='phone';let tok='',peer,c,last=0,st=null,seen='',shownQ='',name='',era='now';
+  try{tok=localStorage.getItem('canoe-phone')||''}catch{}
+  if(!/^[a-z0-9]{12,40}$/.test(tok)){tok=rand(20);try{localStorage.setItem('canoe-phone',tok)}catch{}}
+  const say=(h,t)=>$('main').innerHTML=`<h1 class="big">${h}</h1><p class="fact" role="status">${t}</p>`;
+  const send=m=>c?.open&&c.send(m);
+  const connect=()=>{last=Date.now();const old=peer;peer=null;old?.destroy();
+    const p=peer=new Peer(window.PEER_OPTIONS||{});p.on('error',()=>{});
+    p.on('open',()=>{if(peer!==p)return;const k=c=p.connect('canoe-'+room,{reliable:true,serialization:'json'});
+      k.on('open',()=>k.send({t:'hello',token:tok}));
+      k.on('data',m=>{if(k!==c)return;last=Date.now();if(m.t==='state'){st=m;show()}});
+      k.on('close',()=>setTimeout(()=>{if(k===c&&peer===p)lost()},1200))})};
+  const lost=()=>{seen='';say('Reconnecting','Keep this page open. Is the big screen still showing the game?');connect()};
+  const show=()=>{const key=JSON.stringify(st);if(key===seen)return;seen=key;const f=document.activeElement?.id,y=st.you;
+    const me=y?`<div class="me">${canoe(y,null)}${esc(y.name)}<span>${y.score} ${y.score===1?'point':'points'}</span></div>`:'';let h;
+    if(!y)h=st.screen==='home'?'<h1 class="big">Almost ready</h1><p class="fact">The game is still being set up on the big screen.</p>':
+      `<h1 class="big">Who are you?</h1><div class="pickme">${st.crew.map(p=>`<button id="cl-${p.id}" data-claim="${p.id}" ${p.free?'':'disabled'}>${canoe({...p,name:''},null)}${esc(p.name)}${p.free?'':'<small>Joined</small>'}</button>`).join('')}</div>
+      ${st.full?'':`<div class="panel"><h2>Not on the list?</h2><p><label for="nn">Your name</label><input id="nn" maxlength="10" autocomplete="off" value="${esc(name)}"></p><p><label for="ne">Grew up in</label><select id="ne"><option value="then" ${era==='then'?'selected':''}>the 70s and 80s</option><option value="now" ${era==='now'?'selected':''}>the 2000s or later</option></select></p><button class="go" id="nj">Join the race</button></div>`}`;
+    else if(st.screen==='play')h=me+`<div class="meta" style="margin-top:14px"><span>${esc(st.cat)}</span><span>${st.n} of ${st.of}</span></div>${st.dbl?'<div class="double">Double points for you</div>':''}<h1 id="q" style="font-family:'Alfa Slab One',Rockwell,serif">${esc(st.q)}</h1>
+      <ol id="opts">${st.opts.map((o,k)=>{const ok=o===st.a,my=k===st.pick;return `<li><button class="plank${st.shown?(ok?' right':' miss'):''}${my?' mine':''}" id="op-${k}" data-k="${k}" aria-pressed="${my}" ${st.shown?'disabled':''}><span>${k+1}</span>${esc(o)}${st.shown&&ok?'<em>✓ Right</em>':my?'<em>Your pick</em>':''}</button></li>`}).join('')}</ol>
+      <p class="fact" role="status">${st.shown?`<b>${st.got?'+'+st.got+(st.got>1?' points.':' point.'):st.pick===null?'No answer this time.':'Not this time.'}</b> ${esc(st.f)}`:st.pick===null?'Tap your answer.':'Got it. You can change it until the answer is revealed.'}</p>`;
+    else if(st.screen==='end')h=me+`<h1 class="big" style="margin-top:22px">${st.win.includes(y.name)&&st.place===1?(st.win.length>1?'You tied for first':'You won the race'):'You finished '+['','first','second','third','fourth','fifth','sixth'][st.place]}</h1><p class="fact">${st.place===1&&st.win.length<2?'Bragging rights are yours.':'First to the dock: '+esc(and(st.win))+'.'} Stay here if you’re racing again.</p>`;
+    else h=me+`<h1 class="big" style="margin-top:22px">You’re in</h1><p class="fact">Watch the big screen. The first question shows up here when the race starts.</p><button class="plain" id="nl">That’s not me</button>`;
+    $('main').innerHTML=h;if(st.q!==shownQ){shownQ=st.q;scrollTo(0,0)}else if(f)$(f)?.focus({preventScroll:true})};
+  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
+    if(d.claim)send({t:'claim',id:+d.claim});else if(b.id==='nl')send({t:'leave'});
+    else if(b.id==='nj'){if(name.trim())send({t:'new',name,era});else $('nn').focus()}
+    else if(d.k&&!st.shown){send({t:'pick',q:st.q,k:+d.k});}});
+  document.addEventListener('input',e=>{if(e.target.id==='nn')name=e.target.value;if(e.target.id==='ne')era=e.target.value});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&peer&&Date.now()-last>5000)lost()});
+  say('Joining the race','One moment…');
+  const boot=()=>lib('peerjs.min.js','Peer').then(()=>{connect();setInterval(()=>{if(document.hidden)return;if(Date.now()-last>10000)lost();else send({t:'ping'})},3000)}).catch(()=>{say('No connection','Check your internet. Trying again…');setTimeout(boot,3000)});
+  boot();
+}
+
 const CLICK={
-start:begin,start2:begin,again:begin,
+start:enter,start2:enter,launch:begin,again:begin,
 add(){S.players.push({id:Math.max(...S.players.map(p=>p.id))+1,name:'Player '+(S.players.length+1),a:nextAnimal(5),era:'now'});draw()},
-reveal(){S.rounds[S.i].shown=true;draw()},
+reveal(){reveal();draw()},
 next(){S.i+1<S.rounds.length?go('play',S.i+1):go('end')},
 back(){go('play',S.i-1)},
 undo(){Object.assign(S.rounds[S.i],{shown:false,pick:null,right:[]});draw(1)},
@@ -467,28 +594,30 @@ skip(){const used=new Set(S.rounds.map(r=>r.q)),c=Q[S.rounds[S.i].q].c;let q=pic
   if(q){S.rounds[S.i]=makeRound(q);go('play')}else $('skip').textContent='No spare questions left'},
 end(){go('end')},home(){S.rounds=[];go('home',0)},resume(){go('play')}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+const JOIN=CAN&&/^#join-([a-z0-9]{4,20})$/.exec(location.hash);
+if(!JOIN)document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(CLICK[b.id])return CLICK[b.id]();
   if(d.pick){const r=S.rounds[S.i],p=S.players[S.i%S.players.length];r.pick=+d.pick;r.shown=true;r.right=r.opts[r.pick]===Q[r.q].a?[p.id]:[]}
   else if(d.who){const r=S.rounds[S.i],id=+d.who;r.right=r.right.includes(id)?r.right.filter(x=>x!==id):[...r.right,id]}
   else if(d.animal){const p=mate(d.animal);p.a=nextAnimal(p.a)}
-  else if(d.drop)S.players=S.players.filter(p=>p.id!==+d.drop);
+  else if(d.drop){S.players=S.players.filter(p=>p.id!==+d.drop);for(const t in S.phones)if(S.phones[t]===+d.drop)delete S.phones[t]}
   else if(d.set==='cats'){const on=S.cats.includes(d.v);if(on&&S.cats.length===1)return;S.cats=on?S.cats.filter(c=>c!==d.v):[...S.cats,d.v]}
   else if(d.set)S[d.set]=d.set==='mode'?d.v:+d.v;
   else return;
   draw()});
-document.addEventListener('input',e=>{const d=e.target.dataset;if(d.name){mate(d.name).name=e.target.value;lake();save()}});
-document.addEventListener('change',e=>{const d=e.target.dataset;if(d.era){mate(d.era).era=e.target.value;save()}});
+if(!JOIN)document.addEventListener('input',e=>{const d=e.target.dataset;if(d.name){mate(d.name).name=e.target.value;lake();save()}});
+if(!JOIN)document.addEventListener('change',e=>{const d=e.target.dataset;if(d.era){mate(d.era).era=e.target.value;save()}});
 
 const start=data=>{let old=data&&data.v?data:null;
   if(!old)try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
   if(old&&old.v===1){S={...fresh(),...old};const had=old.known||FIRST;
-    S.cats=[...S.cats.filter(c=>BANK[c]),...CATS.filter(c=>!had.includes(c))];S.known=[...CATS];if(!S.cats.length)S.cats=[...CATS];
-    if(S.rounds.some(r=>!Q[r.q]||!r.opts.includes(Q[r.q].a))||(S.screen!=='home'&&!S.rounds[S.i]))Object.assign(S,{screen:'home',rounds:[],i:0})}
+    S.cats=[...S.cats.filter(c=>BANK[c]),...CATS.filter(c=>!had.includes(c))];S.known=[...CATS];if(S.mode==='phones'&&!CAN)Object.assign(S,{mode:'all',screen:S.screen==='lobby'?'home':S.screen});if(!S.cats.length)S.cats=[...CATS];
+    if(S.rounds.some(r=>!Q[r.q]||!r.opts.includes(Q[r.q].a))||(!['home','lobby'].includes(S.screen)&&!S.rounds[S.i]))Object.assign(S,{screen:'home',rounds:[],i:0})}
   draw()};
 const hot=window.claude?.hot;
-hot?.snapshot?.(()=>S);
-hot?.ready?hot.ready(start):start(hot?.data);
+addEventListener('hashchange',()=>{if(CAN)location.reload()});
+if(JOIN)phone(JOIN[1]);
+else{hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data)}
 }
 </script>
 </body>
