@@ -430,7 +430,7 @@ ${S.players.length<6?'<button class="ghost" id="add">Add a player</button>':''}<
 <fieldset><legend>Questions</legend>${chips('len',[[10,'10'],[20,'20'],[30,'30'],[50,'50']])}</fieldset>
 <fieldset><legend>Timer</legend>${chips('timer',[[0,'Off'],[20,'20 seconds'],[40,'40 seconds']])}</fieldset>
 <fieldset><legend>Categories</legend>${chips('cats',CATS.map(c=>[c,BANK[c].name]))}</fieldset>
-<div class="acts" style="margin-top:0"><button class="go" id="start2">Start the race</button><span>${n} questions${S.mode==='turns'?`, ${n/S.players.length} each`:''}</span></div></section>`},
+<div class="acts" style="margin-top:0"><button class="go" id="start2">Start the race</button><span>${n} questions${S.mode==='turns'?`, ${n/S.players.length} each`:''}</span></div></section>${CAN?'<p><a href="../poster-trivia/" style="color:#fff">Play Name that poster instead</a></p>':''}`},
 
 lobby:()=>{const url=joinURL(),on=S.players.filter(p=>holder(p.id)).length;return `<section class="panel" id="join"><div>${NET.ok?qr(url):''}<p role="status" style="margin:12px 0 0">${NET.ok?`<code>${esc(url)}</code>`:esc(NET.status)}</p></div>
 <div><h2 id="q" tabindex="-1">Scan to join</h2><p>Point your phone’s camera at the code and tap your name. It works best when everyone is on the same Wi-Fi.</p>

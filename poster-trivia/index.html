@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>Name that poster</title>
+<meta name="claude:search" content="A movie poster guessing game for a family or party, played on one shared screen. Two to six players look at an illustrated poster with no title and pick the movie from four choices; popcorn buckets fill up as they score. 48 movies from 1939 to today, with hints, a timer and a mode that uncovers each poster slowly. Red velvet cinema look. Also: guess the movie, film quiz, movie trivia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Limelight&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#86132c,#35070f);--fold1:light-dark(#9d1a37,#4a0c18);--fold2:light-dark(#6d0c21,#260409);
+--panel:light-dark(#fff,#4a1420);--ink:light-dark(#2a0810,#fff1ec);--soft:light-dark(#f7e6e6,#64202f);
+--gold:#ffcf5a;--ticket:light-dark(#ffe2a0,#f1cd80);--dark:#2a0810}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#fff;font:500 17px/1.5 Figtree,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Limelight,"Playbill",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 7px var(--dark)}
+.go{background:var(--gold);color:var(--dark);font-size:19px;padding:12px 26px;box-shadow:0 4px 0 #b07f12}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #b07f12}
+.plain{background:transparent;color:#fff;border:2px solid #ffffff8c}
+[hidden]{display:none!important}
+
+#hero{text-align:center;padding:26px 16px 0;overflow:hidden;background:linear-gradient(transparent 70%,#0000004d),repeating-linear-gradient(90deg,var(--bg) 0 26px,var(--fold1) 26px 44px,var(--bg) 44px 62px,var(--fold2) 62px 76px)}
+.sign{display:inline-block;color:#17120f;border:12px dotted var(--gold);border-radius:10px;background:linear-gradient(#fffdf6,#fffdf6) padding-box,linear-gradient(var(--dark),var(--dark)) border-box;box-shadow:0 0 0 6px var(--dark);padding:14px clamp(18px,4vw,44px) 16px}
+.sign h1{font-size:clamp(34px,7vw,64px)}.sign p{margin:6px 0 0;font-weight:700}
+#hero .go{margin:22px 0 24px}
+#wall{display:flex;justify-content:center;gap:14px;margin:0 -200px}
+#wall svg{flex:none;width:clamp(120px,17vw,188px);border:6px solid var(--dark);border-bottom:0;display:block;box-shadow:0 0 0 2px var(--gold)}
+
+main{max-width:1180px;margin:auto;padding:26px max(4vw,16px) 56px}
+.panel{background:var(--panel);color:var(--ink);border-radius:16px;padding:clamp(16px,3vw,28px);margin-bottom:18px}
+.panel h2{font-size:27px;margin-bottom:6px}.panel p{margin:0 0 14px;max-width:62ch}
+#crew{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.mate{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;gap:8px 10px;align-items:center;background:var(--soft);border-radius:12px;padding:10px}
+.mate>button{padding:0;background:transparent}.mate svg{width:58px;display:block;margin:auto}
+.mate .x{min-height:44px;font-size:24px;line-height:1}
+.mate label{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
+input,select{min-height:44px;border:2px solid color-mix(in srgb,var(--ink) 45%,transparent);border-radius:8px;background:var(--panel);padding:6px 10px;width:100%;font-size:16px;font-weight:700}
+.mate select{width:auto}
+.ghost{background:var(--soft);color:var(--ink);margin-top:12px}
+fieldset{border:0;margin:0 0 18px;padding:0}legend{font-weight:800;padding:0;margin-bottom:6px}
+.set{display:flex;flex-wrap:wrap;gap:8px}
+.set button{background:var(--soft);color:var(--ink);border:2px solid transparent}
+.set button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.note{font-size:15px;margin-top:8px!important}
+.key{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:10px}.key p{font-size:15px;margin:0 0 8px}.key input{max-width:480px}
+
+.show{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,3.5vw,48px);align-items:start}
+.frame{position:relative;width:min(38vw,430px,calc((100vh - 90px)*.66));aspect-ratio:2/3;background:var(--dark);border:9px solid var(--dark);box-shadow:0 0 0 3px var(--gold),0 14px 0 -4px #0000004d;overflow:hidden}
+.frame svg,.frame img{display:block;width:100%;height:100%;object-fit:cover}
+.frame p{position:absolute;inset:40% 10px auto;text-align:center;font-weight:700}
+.tiles{position:absolute;inset:0;display:grid;grid-template:repeat(6,1fr)/repeat(4,1fr)}
+.tiles i{background:var(--dark);margin:-.5px;animation:lift .5s both linear}
+@keyframes lift{to{opacity:0}}
+@media(max-width:700px){.show{grid-template-columns:minmax(0,1fr)}.frame{width:min(66vw,31vh);margin:auto}}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 18px;font-weight:700}
+.double{display:inline-block;background:#fff;color:#86132c;border-radius:8px;padding:5px 12px;margin-top:12px;font-weight:700;font-size:16px}
+#q{font-size:clamp(28px,4vw,48px);margin:12px 0 18px}
+#q:focus{outline:0;box-shadow:none}
+#time{height:10px;border-radius:9px;background:#ffffff33;overflow:hidden;margin-top:12px}#time b{display:block;height:100%;background:#fff}
+#up{font-weight:800;min-height:1.5em;margin:6px 0 0}
+#opts{display:grid;gap:11px;margin:0;padding:0;list-style:none}
+.plank{--n:9px;width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--ticket);color:var(--dark);border-radius:0;padding:12px 26px;min-height:60px;font-size:clamp(18px,2vw,23px);line-height:1.2;font-weight:700;mask:radial-gradient(circle var(--n) at 0 50%,#0000 98%,#000) 0/51% 100% no-repeat,radial-gradient(circle var(--n) at 100% 50%,#0000 98%,#000) 100%/51% 100% no-repeat}
+.plank span{flex:none;font-family:Limelight,Georgia,serif;font-size:1.3em;width:1.5em;border-right:2px dashed #2a081080}
+.plank em{margin-left:auto;font-style:normal;font-size:16px;flex:none}
+.plank.right{background:#fff;color:#86132c;outline:0}.plank.miss{opacity:.45}
+button.plank:focus-visible{background:#fff}
+.fact{font-size:18px;max-width:60ch;margin:16px 0}
+.who{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 0}
+.who button{background:#ffffff24;color:#fff;border:2px solid #ffffff8c;font-size:18px;min-height:52px}
+.who button[aria-pressed=true]{background:#fff;color:var(--dark);border-color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px;align-items:center}
+#row{list-style:none;margin:26px 0 0;padding:16px 0 0;border-top:2px solid #ffffff40;display:flex;flex-wrap:wrap;gap:10px clamp(14px,3vw,34px)}
+#row li{display:flex;align-items:center;gap:8px;font-weight:700;line-height:1.15}#row svg{width:52px;flex:none}#row strong{display:block;font:400 28px/1 Limelight,Georgia,serif}
+#board{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:10px}
+#board li{display:grid;grid-template-columns:74px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--panel);color:var(--ink);border-radius:14px;padding:10px 22px 10px 14px}
+#board b{font-size:22px;display:block;line-height:1.2}#board strong{font:400 clamp(36px,6vw,54px)/1 Limelight,Georgia,serif}
+#board li:first-child{outline:5px solid var(--gold)}
+.win{font-size:clamp(32px,5.5vw,56px)}
+#join{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(18px,4vw,44px);align-items:start}
+#join svg.qr{width:100%;display:block;background:#fff;border-radius:12px}
+#join h2{font-size:clamp(28px,4vw,42px)}#join code{font:700 16px/1.4 Figtree,sans-serif;overflow-wrap:anywhere}
+#join ul{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:8px}
+#join li{display:flex;align-items:center;gap:12px;background:var(--soft);border-radius:10px;padding:6px 6px 6px 14px;min-height:56px}#join li b{flex:1}
+#join li button{min-width:44px;background:transparent;font-size:24px;line-height:1;padding:4px}
+@media(max-width:640px){#join{grid-template-columns:minmax(0,1fr)}#join svg.qr{max-width:280px;margin:auto}}
+.phone main{max-width:560px;padding-top:18px}
+.me{display:flex;align-items:center;gap:14px;font-size:19px;font-weight:800}.me svg{width:56px;flex:none}.me span{margin-left:auto}
+.plank.mine{background:#fff}.big{font-size:clamp(30px,9vw,44px)}
+.pickme{display:grid;gap:10px;margin:18px 0}.pickme button{display:flex;align-items:center;gap:16px;background:var(--panel);color:var(--ink);font-size:21px;padding:8px 16px}.pickme svg{width:48px;flex:none}
+.pickme button:disabled{opacity:.5;cursor:default}.pickme small{margin-left:auto;font-size:15px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header id="hero"><div class="sign"><h1>Name that poster</h1><p>48 movies. No titles. Who knows them all?</p></div><div><button class="go" id="start">Start the show</button></div><div id="wall" aria-hidden="true"></div></header>
+<main id="main"></main>
+
+<script>
+/* Posters are drawn in a 200 x 300 box with these helpers. All artwork here is original. */
+const at=(f,s,w)=>`fill="${f||'none'}"${s?` stroke="${s}" stroke-width="${w||2}" stroke-linecap="round" stroke-linejoin="round"`:''}`;
+const R=(x,y,w,h,f,q=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" ${at(f)}/>`;
+const C=(x,y,r,f,s,w)=>`<circle cx="${x}" cy="${y}" r="${r}" ${at(f,s,w)}/>`;
+const E=(x,y,a,b,f,s,w)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" ${at(f,s,w)}/>`;
+const P=(d,f,s,w)=>`<path d="${d}" ${at(f,s,w)}/>`;
+const L=(d,s,w=2)=>P(d,'',s,w);
+const G=(t,...a)=>`<g transform="${t}">${a.join('')}</g>`;
+const B=f=>R(0,0,200,300,f);
+const N=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+const STARS=(n,h=180,f='#fff')=>N(n,i=>C((i*i*31+i*73+17)%200,(i*i*13+i*47+11)%h,i%3?.9:1.6,f));
+const FLAKES=n=>N(n,i=>C((i*i*17+i*61+9)%200,(i*i*23+i*89+20)%290,i%4?1.6:3,'#fff'));
+const PINE=(x,y,s,f)=>G(`translate(${x} ${y}) scale(${s})`,P('M0-60L16-30H9L22 0H-22L-9-30H-16Z',f));
+
+/* [title, year, [wrong answers], hint, fact shown after, artwork]. Add new ones at the END of a list. */
+const BANK={
+classic:{name:"Old classics",list:[
+["The Wizard of Oz",1939,["Alice in Wonderland","Peter Pan","Willy Wonka & the Chocolate Factory"],"There’s no place like home.","In the book the slippers are silver. They were made ruby to show off the colour film.",
+B('#8fd3ee')+N(5,i=>C(100,190,130-i*9,'',['#e5484d','#f2913d','#f7d64a','#5fbf6a','#5a7fd6'][i],9))+P('M52 175V120l8-22 8 22v-40l10-30 10 30v-22l12-40 12 40v22l10-30 10 30v40l8-22 8 22v55z','#1fa463')+P('M100 175V18l12 40v117z','#14804b')+P('M0 175Q100 150 200 175V300H0z','#57a845')+P('M96 168q30 20-20 45T20 300H180q0-60-40-85t-30-47z','#f6cf45')+L('M84 205h48M66 225h88M48 250h114M36 275h132M100 185v20M120 205v20M90 225v25M130 250v25','#d9a520',2)+P('M52 262q6-14 14-6 14 16 32 16v10H70l-6-8-4 10h-6z','#d3142e')+P('M110 262q6-14 14-6 14 16 32 16v10h-28l-6-8-4 10h-6z','#d3142e')+C(72,266,4,'#ff8a96')+C(130,266,4,'#ff8a96')],
+["Cinderella",1950,["Sleeping Beauty","Snow White and the Seven Dwarfs","Anastasia"],"Be home by midnight.","Its success rescued Disney’s studio, which was deep in debt.",
+B('#1f2f73')+STARS(34,150)+C(100,78,46,'#f6e9bf')+C(100,78,39,'#fffaf0')+L('M100 78V46M100 78V54','#1f2f73',5)+N(12,i=>G(`rotate(${i*30} 100 78)`,R(99,42,2,6,'#1f2f73')))+P('M0 215Q100 175 200 215V300H0z','#16235a')+E(150,196,30,22,'#f08a2c')+E(150,196,16,22,'#f7a650')+L('M150 174q2-10 10-12','#4c8a3a',4)+C(134,220,9,'','#ffe2a0',3)+C(166,220,9,'','#ffe2a0',3)+P('M34 228q10-6 22 6 26 26 62 28 14 2 14 12H84q-22-2-36-26l-2 28h-7l-3-34z','#cdeeff')+P('M40 232q8 0 14 8 24 24 58 28-34 2-52-14t-20-22z','#fff')],
+["Mary Poppins",1964,["Chitty Chitty Bang Bang","My Fair Lady","Bedknobs and Broomsticks"],"A spoonful of sugar helps.","Julie Andrews won an Oscar for it. It was her very first movie.",
+B('#f3c9a8')+C(150,70,26,'#fff1d6')+P('M0 230h24v-34h16v34h26v-20h20v20h40v-46h14v46h28v-22h16v22h16v70H0z','#4a4560')+N(6,i=>R([26,33,68,77,128,170][i],[186,186,200,200,174,198][i],5,12,'#8b4a3c'))+R(98,190,14,40,'#3a3650')+P('M94 190l11-28 11 28z','#3a3650')+C(105,200,5,'#fff1d6')+P('M52 96Q60 52 98 48q38 4 46 48-12-9-23 0-11-9-23 0-11-9-23 0-11-9-23 0z','#22212c')+L('M98 44V132','#22212c',3)+C(82,122,8,'#f0c8a6')+P('M68 117h28l-4-7H74z','#22212c')+C(92,107,4,'#d8344a')+P('M74 130h16l12 44q-20 8-40 0z','#22212c')+L('M88 136L98 126M76 136L62 152','#22212c',6)+P('M50 152h22v16H50z','#8d3b5c')+L('M55 152q6-8 12 0','#8d3b5c',2)+L('M78 176v10M88 176v10','#22212c',4)],
+["The Sound of Music",1965,["Heidi","The King and I","Oklahoma!"],"The hills are alive.","Captain von Trapp was played by Christopher Plummer, who was born in Toronto.",
+B('#a9dcf2')+P('M-10 170L40 80l30 44 40-78 46 80 22-30 40 74v40H-10z','#8a9cc0')+P('M40 80l14 22-12 8-12-6zM110 46l20 35-14 10-12-10-12 6z','#fff')+P('M0 175Q70 130 200 178V300H0z','#6fb74d')+P('M0 230Q120 180 200 225V300H0z','#4f9a3a')+C(92,140,8,'#f0c8a6')+P('M84 140q2-12 12-10 6 4 4 10-4-6-16 0z','#d9a441')+P('M88 148h9l18 44q-24 10-46 0z','#7a4a2a')+P('M88 160l-6 30q12 5 22 0l-7-30z','#e9dcc0')+L('M88 152L56 138M97 152L130 136','#f0c8a6',5)+L('M84 194l-2 14M100 194l4 13','#f0c8a6',4)+G('rotate(38 150 250)',E(150,262,22,20,'#a8571f')+E(150,236,16,14,'#a8571f')+C(150,250,7,'#3a1c0a')+R(147,176,6,66,'#3a1c0a')+R(144,166,12,14,'#3a1c0a',2)+R(140,268,20,4,'#3a1c0a'))+N(8,i=>C(14+i*13,268+(i*17)%22,3,i%2?'#fff':'#f7d64a'))]
+]},
+retro:{name:"The 70s and 80s",era:"then",list:[
+["Jaws",1975,["The Deep","Orca","Piranha"],"Stay out of the water on the Fourth of July.","The crew called the mechanical shark Bruce, after Steven Spielberg’s lawyer.",
+B('#f3d9a4')+C(48,64,22,'#fff3cf')+R(0,140,200,160,'#1583a8')+P('M62 158C74 108 104 66 146 50c-12 38-6 78 8 108z','#51626e')+P('M62 158C74 108 104 66 146 50c-34 30-44 70-46 108z','#6c7f8b')+P('M0 156q12-10 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0V300H0z','#0f6a8f')+P('M18 236Q60 190 150 210l34-22-8 34 10 30-36-16Q70 270 18 236z','#0a4f6d')+C(46,232,3,'#0f6a8f')+C(172,150,9,'','#e2323c',6)+C(172,141,5,'#f0c8a6')+L('M166 148l-7-11M178 148l7-11','#f0c8a6',3)+R(16,138,20,26,'#f2c21b',5)+L('M16 147h20M16 156h20','#b98d0a',2)],
+["E.T. the Extra-Terrestrial",1982,["Close Encounters of the Third Kind","Flight of the Navigator","Explorers"],"He just wants to phone home.","The flying bicycle became the logo of Steven Spielberg’s company, Amblin.",
+B('#13204c')+STARS(40,200)+C(100,116,74,'#f4ecc8')+C(76,90,12,'#e6dbae')+C(134,140,16,'#e6dbae')+C(122,76,7,'#e6dbae')+C(80,140,13,'','#13204c',3)+C(122,132,13,'','#13204c',3)+L('M80 140l14-20 22-3 6 15M94 120l4 18 18-20M116 117l-2-9h7','#13204c',3)+L('M94 118l10-20 12 10M95 118l8 20','#13204c',6)+C(106,91,7,'#13204c')+P('M118 98h18l-3 14h-13z','#13204c')+E(127,95,8,6,'#f7f2e0')+E(127,96,4.5,3.5,'#8a6a4a')+PINE(18,300,1.5,'#0a1230')+PINE(52,304,1.1,'#0a1230')+PINE(150,304,1.2,'#0a1230')+PINE(184,300,1.7,'#0a1230')+P('M0 286q100-20 200 0v14H0z','#0a1230')],
+["Star Wars",1977,["Dune","Battlestar Galactica","Flash Gordon"],"A long time ago, far, far away.","The desert planet scenes were filmed in Tunisia.",
+B('#f2a765')+C(66,84,30,'#fff2cc')+C(120,104,20,'#ffd28c')+P('M0 158Q70 136 200 160V300H0z','#c8743c')+P('M0 196q90-36 200 6v98H0z','#8f4a2a')+P('M128 164a26 22 0 0 1 52 0z','#f0dcc0')+P('M148 164v-12h11v12z','#8f4a2a')+R(62,130,9,26,'#2b1712',3)+C(66.5,126,5,'#2b1712')+L('M64 156v12M69 156v12','#2b1712',3)+L('M34 284L138 176','#3aa0ff',11)+L('M34 284L138 176','#fff',4)+L('M166 284L62 176','#ff3b3b',11)+L('M166 284L62 176','#fff',4)+L('M34 284l-14 14M166 284l14 14','#2f3338',12)],
+["Ghostbusters",1984,["Beetlejuice","Gremlins","Poltergeist"],"Who you gonna call?","Its director, Ivan Reitman, grew up in Toronto.",
+B('#3a2466')+STARS(20,120)+P('M0 130h36v-24h22v194H0zM144 100h26v-30h30v230h-56z','#1d1238')+N(18,i=>R([8,22,42,152,166,184][i%6],[140,140,120,116,90,90][i%6]+(i/6|0)*34,6,10,i%4?'#f7d64a':'#3a2466'))+E(100,206,52,62,'#fffdf5')+E(50,196,16,30,'#fffdf5')+E(150,196,16,30,'#fffdf5')+C(100,122,36,'#fffdf5')+P('M70 100q30-14 60 0l4-14q-34-16-68 0z','#fffdf5','#d9d2e6',2)+R(76,92,48,6,'#2f63c9',3)+P('M64 154q36 18 72 0l-4 14q-32 12-64 0z','#2f63c9')+P('M96 164l-16 28 20-8 18 10-14-30z','#d8344a')+C(88,120,4,'#2b1b1b')+C(112,120,4,'#2b1b1b')+L('M84 134q16 14 32 0','#2b1b1b',3)+L('M0 300l22-22-6-14 30-10-6-18 34-6','#ff9b2f',6)+L('M200 300l-22-24 8-12-32-10 8-20-34-6','#ff9b2f',6)+L('M0 300l22-22-6-14 30-10-6-18 34-6M200 300l-22-24 8-12-32-10 8-20-34-6','#fff3b0',2)],
+["Back to the Future",1985,["Bill & Ted’s Excellent Adventure","WarGames","Weird Science"],"Great Scott!","In an early script, the time machine was a refrigerator.",
+B('#232a5c')+P('M124 0L100 34l14 4-26 34 40-40-14-5 26-27z','#fff6b8')+P('M40 116L100 76l60 40z','#cbb99a')+R(46,116,108,90,'#b7a382')+N(5,i=>R(52+i*22,124,9,82,'#d9c9ab'))+C(100,102,0,'#fff')+C(100,104,22,'#8a7657')+C(100,104,18,'#fffbe8')+L('M100 104l-9-8M100 104l5 13','#1c1c2c',3)+P('M0 206h200v94H0z','#30334a')+P('M78 206h10L56 300H26z','#ff7a1f')+P('M112 206h10l52 94h-30z','#ff7a1f')+P('M81 206h4L48 300H36zM115 206h4l46 94h-12z','#ffe25a')+N(5,i=>P(`M${72-i*8} ${224+i*17}q-10-10-4-22 4 8 12 10z`,'#ffb42f')+P(`M${126+i*9} ${224+i*17}q12-10 4-22-3 8-12 10z`,'#ffb42f'))],
+["Rocky",1976,["Raging Bull","The Champ","Million Dollar Baby"],"Yo, Adrian!","Sylvester Stallone wrote the first script in about three and a half days.",
+B('#f7b267')+C(100,150,56,'#ffe3a8')+N(9,i=>R(60-i*8,196+i*12,80+i*16,12,i%2?'#8d8a94':'#a9a6b0'))+R(92,146,16,28,'#77808c',5)+C(100,138,8,'#5a3a26')+L('M94 150L80 122M106 150l14-28','#77808c',7)+L('M96 172l-3 22M104 172l3 22','#77808c',7)+L('M84 0q-10 20-22 34M112 0q14 18 26 32','#f4efe6',4)+G('rotate(12 58 58)',P('M38 40q0-14 20-14t22 16v22q-2 16-20 16H50q-12-2-12-16z','#c8202c')+P('M36 52q-12-2-10 10 2 12 14 10z','#a01521')+R(46,24,26,10,'#f4efe6',3))+G('rotate(-12 142 58)',P('M162 40q0-14-20-14t-22 16v22q2 16 20 16h10q12-2 12-16z','#c8202c')+P('M164 52q12-2 10 10-2 12-14 10z','#a01521')+R(128,24,26,10,'#f4efe6',3))],
+["Grease",1978,["Footloose","Dirty Dancing","American Graffiti"],"Summer lovin’.","It made more money in North America than any other movie of 1978.",
+B('#ff8fb8')+P('M100 84C60 40 14 74 34 122c14 30 46 50 66 70 20-20 52-40 66-70C186 74 140 40 100 84z','#ffd1e1')+P('M18 300V196q4-30 40-40l24-12h36l24 12q36 10 40 40v104z','#1b1a20')+P('M78 144h44l-10 90H90z','#fff')+P('M78 144l-16 14 26 78 6-20zM122 144l16 14-26 78-6-20z','#34323c')+L('M100 236v64','#8b8996',3)+R(130,220,34,3,'#8b8996')+G('rotate(-14 148 206)',R(134,190,30,8,'#7fd1c7',2)+N(8,i=>R(135+i*3.7,196,2,16,'#7fd1c7')))+L('M30 230l24-6M30 240l24-6','#8b8996',2)+P('M84 118h32v22q-16 10-32 0z','#e9b48e')+E(100,98,24,28,'#f0c09b')+P('M74 96q-6-44 26-42 38-4 28 42-4-18-14-22-18 10-30 4-6 6-10 18z','#1b1a20')+P('M96 72q22 4 26-12-8 4-18 0 6-10-6-14-20 0-20 18z','#2f2d37')+L('M88 98h6M106 98h6M92 112q8 6 16 0','#1b1a20',3)],
+["Top Gun",1986,["Iron Eagle","An Officer and a Gentleman","The Right Stuff"],"He feels the need for speed.","It sent sales of aviator sunglasses soaring.",
+B('#f58549')+R(0,60,200,40,'#f79d5c')+R(0,100,200,50,'#fbbd74')+C(100,170,50,'#ffe8b0')+R(0,196,200,104,'#4b2a4a')+N(3,i=>G(`translate(${[100,46,156][i]} ${[30,62,66][i]}) scale(${i?.8:1.2})`,P('M0-22l4 14 20 16v5L5 9l-2 9 6 6v3H-9v-3l6-6-2-9-19 4V8L-4-8z','#2b1a33')))+L('M22 172q78-22 156 0','#e8c45a',4)+P('M24 176q34-10 70 0 0 46-34 48-34-4-36-48z','#1c2130','#e8c45a',4)+P('M106 176q36-10 70 0-2 44-36 48-34-2-34-48z','#1c2130','#e8c45a',4)+P('M32 182q26-6 54 0-1 14-6 22-26-8-46 0-2-10-2-22zM114 182q28-6 54 0 0 12-2 22-22-8-46 0-5-8-6-22z','#f58549')+P('M52 194l8-8 8 8-8-3zM134 194l8-8 8 8-8-3z','#1c2130')+L('M94 184q6-6 12 0','#e8c45a',4)+R(0,286,200,14,'#33203a')],
+["Raiders of the Lost Ark",1981,["Romancing the Stone","The Mummy","King Solomon’s Mines"],"Why did it have to be snakes?","Harrison Ford really did run ahead of the giant boulder, ten times.",
+B('#3b2416')+P('M0 0h200v210L160 180 140 60 60 60 40 180 0 210z','#6b4226')+C(100,96,72,'#a87f55')+P('M100 24a72 72 0 0 1 40 132 90 90 0 0 0-40-132z','#8a6440')+L('M62 60l18 20-8 20 20 14M120 130l14-16-6-20','#6e4c2e',4)+P('M0 210l40-30h120l40 30v90H0z','#54331d')+E(100,268,82,16,'#7a4a24')+P('M54 264q2-58 24-62 12-2 22 6 12-8 24-6 20 4 22 62-46 14-92 0z','#8f5a2d')+P('M53 262q-1-10 2-20 45 14 90 0 3 10 2 20-48 14-94 0z','#3a2010')+P('M18 268q10-10 36-8 46 14 92 0 26-2 36 8-20 20-82 20t-82-20z','#9c6535')+L('M160 262q30-10 26-40t-34-24q-22 8-10 24t28-2 0-30','#2a170c',4)],
+["Beetlejuice",1988,["The Addams Family","Ghostbusters","Edward Scissorhands"],"Be careful not to say his name three times.","Michael Keaton is on screen for only about 17 minutes. Toronto’s Catherine O’Hara plays the mom.",
+B('#6a2f8f')+C(150,56,30,'#c5e86c')+P('M0 212q60-34 120-6t80-6V300H0z','#c9a24a')+P('M22 200V148l-6 2 26-34 10 10v-18h10v26l14 16-6 1 4 49z','#2a1838')+R(32,158,10,14,'#c5e86c')+R(52,158,10,14,'#c5e86c')+R(42,182,11,18,'#c5e86c')+L('M176 316C196 200 160 130 116 150S96 250 74 236','#f7f3e8',44)+`<path d="M176 316C196 200 160 130 116 150S96 250 74 236" fill="none" stroke="#1c1420" stroke-width="44" stroke-dasharray="13 13"/>`+P('M92 206q-34-6-54 24l22-2-10 14 20-4 4 16 30-22z','#58b368')+C(76,222,4,'#fff')+C(76,222,2,'#1c1420')+P('M44 240l6-9 5 8 6-9 5 9z','#fff')+P('M0 262q80-20 200 6v32H0z','#a88336')],
+["The Karate Kid",1984,["Bloodsport","Enter the Dragon","Kung Fu Panda"],"Wax on, wax off.","Pat Morita was nominated for an Oscar for playing Mr. Miyagi.",
+B('#f6d7b0')+C(100,118,70,'#e2503c')+P('M0 210q25-10 50 0t50 0 50 0 50 0v90H0z','#2b6b86')+L('M10 238h50M120 226h60M80 264h70M20 280h40','#5b9bb3',3)+R(92,206,18,94,'#5a3a22')+R(90,202,22,8,'#6e4a2d',2)+C(102,96,10,'#2a1a18')+R(91,91,22,5,'#fff')+L('M92 93l-14-4M92 94l-12 5','#fff',3)+L('M102 110V150','#2a1a18',14)+L('M102 116L72 104 62 76l12-4M102 116l30-12 10-28-12-4','#2a1a18',7)+L('M102 150v50M102 152l26 2-4 30','#2a1a18',9)+L('M94 140h17','#fff',3)]
+]},
+nineties:{name:"The 90s and 2000s",list:[
+["Titanic",1997,["The Poseidon Adventure","Pearl Harbor","The Perfect Storm"],"He won the tickets in a poker game.","It won 11 Oscars. The modern-day scenes were filmed off Halifax.",
+B('#101d3f')+STARS(44,130)+P('M150 160l10-58 14-12 10 20 16 8v42z','#d5ecf5')+P('M174 90l10 20 16 8v42h-22z','#a5cbdc')+P('M8 136h150l-10 26H22z','#15161c')+R(8,134,148,4,'#c5482f')+R(26,120,108,15,'#f5f1e6')+R(36,110,86,10,'#e6e0cf')+N(4,i=>R(42+i*21,82,11,28,'#e0a243')+R(42+i*21,82,11,7,'#15161c'))+N(16,i=>C(20+i*8,146,1.5,'#ffe9a0'))+L('M20 134V92M146 134V92','#6b5a48',2)+R(0,160,200,140,'#0b3a5e')+L('M20 176h60M100 172h70M50 288h60','#2a6488',3)+L('M100 176C70 190 58 200 60 222M100 176c30 14 42 24 40 46','#dfe6ee',3)+P('M100 220C84 198 52 208 60 236q8 22 40 46 32-24 40-46c8-28-24-38-40-16z','#1f6fd6','#dfe6ee',5)+P('M100 220l-22 14 22 48 22-48zM78 234H62M122 234h16','#5aa2f2','#bcdcff',1.5)],
+["Jurassic Park",1993,["Godzilla","The Lost World","King Kong"],"Life finds a way.","The T. rex’s roar mixes the sounds of a baby elephant, a tiger and an alligator.",
+B('#173c2a')+N(7,i=>P(`M${-10+i*36} 0q20 40 4 84-14-40-30-66z`,i%2?'#1f5238':'#245f41'))+P('M100 52c40 0 62 34 58 74s-28 64-58 64-54-22-58-64 18-74 58-74z','#e88a14')+P('M100 62c32 0 50 28 47 62s-24 54-47 54-44-18-47-54 15-62 47-62z','#f9b233')+P('M70 84q10-14 26-14-20 12-24 34-6-8-2-20z','#ffe29a')+E(102,124,5,16,'#4a2508')+C(102,103,6,'#4a2508')+L('M102 97l-4-16M97 112L78 100l-8 12M107 112l19-12 8 12M97 122l-22 2-6 16M107 122l22 2 6 16M98 134l-14 14 2 14M106 134l14 14-2 14','#4a2508',2)+P('M98 110Q70 116 74 136q16-4 26-20zM106 110q28 6 24 26-16-4-26-20z','#fff0c4')+P('M100 292q-16-2-14-18 2-10 14-10t14 10q2 16-14 18zM86 262q-18-10-16-36 14 10 22 32zM100 256q-8-22 0-44 8 22 0 44zM114 262q18-10 16-36-14 10-22 32z','#0d2418')],
+["The Lion King",1994,["The Jungle Book","Tarzan","Madagascar"],"Hakuna matata.","Elton John wrote the songs with Tim Rice.",
+B('#f26b1d')+C(120,120,84,'#f9992b')+C(120,120,62,'#ffd35c')+P('M0 300V214l40-34 50-10 76-16 4 8-34 18-10 30 30 90z','#2a1410')+P('M0 268q100-20 200 0v32H0z','#1a0b08')+G('translate(4 0)',P('M84 170v-26q2-12 16-14l26-2 6 10-2 28h-7l-2-20-22 4-4 20z','#2a1410')+C(130,120,15,'#2a1410')+P('M138 112l16 6-2 8-14 4z','#2a1410')+L('M86 142q-18-4-18-20','#2a1410',3)+C(68,120,4,'#2a1410'))+L('M172 268v-50M172 220q-22-14-32-2M172 220q22-14 32 0','#1a0b08',5)+P('M134 220q38-28 70 0-36-12-70 0z','#1a0b08')+L('M22 60l7-4 7 4M44 76l7-4 7 4M30 90l6-3 6 3','#2a1410',2)],
+["Home Alone",1990,["National Lampoon’s Christmas Vacation","The Santa Clause","Jingle All the Way"],"Keep the change, ya filthy animal.","The black-and-white gangster movie Kevin watches was made just for this film.",
+B('#152452')+FLAKES(40)+P('M22 180L100 116l78 64z','#5c2028')+P('M22 180l78-64 78 64-8 4-70-56-70 56z','#fff')+R(34,180,132,82,'#a3362f')+R(130,120,16,34,'#7a2a26')+R(127,116,22,8,'#fff')+N(4,i=>R([46,72,112,138][i],192,18,22,'#ffd96a')+L(`M${[55,81,121,147][i]} 192v22M${[46,72,112,138][i]} 203h18`,'#fff',2))+R(88,222,24,40,'#2f6b3c')+C(100,234,7,'','#5fbf6a',4)+C(107,246,1.8,'#ffd96a')+R(46,226,26,20,'#ffd96a')+R(128,226,26,20,'#ffd96a')+P('M0 260q100-16 200 0v40H0z','#fff')+N(13,i=>C(28+i*12,184,2.8,['#e2323c','#5fbf6a','#ffd96a'][i%3]))+[[44,72,14],[156,92,-12]].map(([x,y,a])=>L(`M${x+a*2} 0L${x} ${y-20}`,'#d8c39a',3)+G(`rotate(${a} ${x} ${y})`,L(`M${x-17} ${y}q17-34 34 0`,'#8d949e',3)+R(x-19,y,38,42,'#c3c9d1',3)+E(x,y,19,5,'#7e8690')+R(x-19,y+12,38,18,'#e2323c'))).join('')],
+["Finding Nemo",2003,["The Little Mermaid","Shark Tale","Moana"],"Just keep swimming.","Pixar’s artists took scuba lessons to get the ocean right.",
+B('#0f86c4')+R(0,0,200,70,'#38a8dc')+P('M30 0h26L20 300H-30zM100 0h20l30 300H90z','#ffffff1f')+G('rotate(-8 100 130)',P('M150 130l34-28q8 28 0 56z','#f36f21')+P('M80 92q20-30 48-6l-6 16zM90 166q14 26 36 10l-6-18z','#e25c12')+E(96,130,64,40,'#f97b22')+P('M66 95q-14 34 0 70 10 5 18 5-14-36 0-80-10 1-18 5zM116 92q12 36-2 76 10-2 20-9 10-28 0-58-8-6-18-9z','#fff')+P('M66 95q-14 34 0 70M84 90q-14 40 0 80M116 92q12 36-2 76M134 101q10 30 0 58','','#1d1a22',3)+P('M92 134q-6 20 14 24 8-14-2-24z','#e25c12','#1d1a22',2)+C(50,118,10,'#fff')+C(48,118,6,'#1d1a22')+C(46,116,2,'#fff')+L('M36 138q8 8 16 4','#1d1a22',3))+N(6,i=>C(26+(i%3)*7,96-i*15,3+i%3,'','#d5f1ff',2))+N(9,i=>L(`M${40+i*15} 304q${i%2?-12:12}-30 ${i%2?4:-4}-${54+(i*13)%26}`,i%2?'#e78bb8':'#c95c97',10))+P('M0 290q60-14 200 0v10H0z','#e7cf94')],
+["Toy Story",1995,["Small Soldiers","Pinocchio","The Lego Movie"],"To infinity and beyond!","It was the first full-length movie animated entirely by computer.",
+B('#5cb3ea')+N(7,i=>G(`translate(${[30,120,176,60,150,14,96][i]} ${[34,22,84,112,150,170,72][i]}) scale(.8)`,P('M-26 8a12 12 0 0 1 6-20 16 16 0 0 1 30-4 14 14 0 0 1 14 24z','#fff')))+P('M12 146q20 22 50 22t52-24q-10 0-14 4-4-44-20-46-10 0-16 8-8-8-18-6-16 2-16 46-8-6-18-4z','#8a4f22')+P('M30 146q32 14 70 2l-2-12q-34 10-66 0z','#5c3112')+C(66,140,4,'#f2cf4c')+P('M108 232q-6-68 36-68t40 68q-38 14-76 0z','#dff3ff')+P('M116 218q-2-46 24-46-14 14-14 48z','#fff')+E(146,232,42,13,'#7a4fb5')+E(146,228,32,8,'#5b3691')+P('M104 232q42 18 84 0l6 34q-48 16-96 0z','#fff')+R(122,250,14,8,'#e2323c',2)+R(140,252,14,8,'#3aa0ff',2)+R(158,250,14,8,'#5fbf6a',2)+R(0,274,200,26,'#c98a4a')+L('M0 274h200M60 274v26M140 274v26','#8f5c2a',2)],
+["The Matrix",1999,["Tron","Blade Runner","Minority Report"],"There is no spoon.","The falling green symbols came from a Japanese cookbook.",
+B('#040a06')+N(130,i=>`<text x="${4+(i%13)*15.5}" y="${14+((i/13|0)*30+(i%13)*37)%300}" font-family="monospace" font-size="13" fill="${i%7===0?'#c8ffd4':i%3?'#1f9a45':'#0f5a28'}">${'ｱ7ｶﾅ2ﾔ0ﾏﾛ5ﾇ9ﾐ'[(i*5)%13]}</text>`)+P('M22 112q34-10 72-2l6 4 6-4q38-8 72 2 0 34-32 36-32-2-40-28h-12q-8 26-40 28-32-2-32-36z','#000','#5fe388',2)+P('M34 120q18-5 36-2l-24 20q-10-6-12-18zM118 118q16-3 32-1l-22 18q-8-6-10-17z','#1f4a2c')+G('rotate(-28 60 220)',R(30,204,60,30,'#e2202d',15)+R(38,209,34,7,'#ff8f95',4)+L('M60 204v30','#a01019',2))+G('rotate(28 140 220)',R(110,204,60,30,'#1f6fe0',15)+R(118,209,34,7,'#93c2ff',4)+L('M140 204v30','#0f469a',2))],
+["Forrest Gump",1994,["Cast Away","Rain Man","The Green Mile"],"Life is like a box of chocolates.","The bench scenes were filmed in Savannah, Georgia.",
+B('#bfe3ee')+P('M0 150q50-50 90-18 50-46 110 6v60H0z','#7db56a')+R(0,190,200,110,'#d9cba8')+R(20,166,160,9,'#f4efe2',2)+R(20,180,160,9,'#f4efe2',2)+R(14,206,172,12,'#fffaf0',2)+P('M30 164h8v94h-8zM162 164h8v94h-8z','#5a6570')+R(24,152,0,0,'#fff')+R(120,166,46,40,'#8a5a33',4)+L('M134 166q0-10 9-10t9 10','#5c3a1f',4)+L('M120 180h46','#5c3a1f',2)+G('translate(0 2)',P('M44 190h60l6 14H38z','#c8202c')+N(4,i=>C(52+i*15,196,4.5,'#5a2d14'))+P('M44 190l6-22h52l2 22z','#e2404c')+P('M76 182c-8-8-14 0-8 6l8 6 8-6c6-6 0-14-8-6z','#fff'))+P('M58 84q36-46 88-46-10 44-74 54l-20 12z','#fff')+L('M50 106Q96 78 140 42','#a9b7bf',2)+L('M84 82l8-20M104 68l8-18M92 78l24-2M112 64l20-4','#d5dee3',2)+E(100,264,80,5,'#c2b28a')],
+["Harry Potter and the Philosopher’s Stone",2001,["The Chronicles of Narnia","Percy Jackson & the Olympians","Fantastic Beasts"],"You’re a wizard.","In the United States it was called the Sorcerer’s Stone.",
+B('#4a0f1e')+STARS(24,120,'#f2cf4c')+P('M108 16L78 70h18L84 112l40-56h-20l16-40z','#f2c13a')+C(60,152,32,'#f7ead0','#17120f',7)+C(140,152,32,'#f7ead0','#17120f',7)+L('M92 148q8-8 16 0M28 148L12 138M172 148l16-10','#17120f',7)+C(60,154,9,'#3f8f55')+C(140,154,9,'#3f8f55')+C(60,154,4,'#17120f')+C(140,154,4,'#17120f')+P('M0 300v-46h14v-26l8-20 8 20v22h20v-34l10-26 10 26v24h18v-50l12-32 12 32v50h16v-30l9-24 9 24v36h16v-22l8-18 8 18v20h22v46z','#1f060d')+N(10,i=>R([20,58,98,98,108,143,60,176,44,120][i],[236,228,206,226,216,232,250,248,268,270][i],4,8,'#f2c13a'))+C(168,56,9,'#f2c13a')+P('M160 54q-26-20-34-4 14-2 34 10zM176 54q26-20 30-4-12-2-30 10z','#fbe7a8')],
+["The Lord of the Rings: The Fellowship of the Ring",2001,["The Hobbit","Willow","Eragon"],"One does not simply walk there.","All three movies were filmed at the same time in New Zealand.",
+B('#2a0f0c')+P('M0 190L84 92h32l84 98v110H0z','#120706')+P('M70 0h60l-14 92H84z','#7a2412')+P('M86 0h28l-6 92H92z','#d8501a')+E(100,92,16,4,'#ffb52e')+L('M100 92l-8 34 14 24-10 36 6 20','#ff6a1a',6)+L('M106 96l18 40-8 22','#ff6a1a',4)+E(100,224,66,40,'','#b57b12',17)+E(100,222,66,40,'','#f6c12f',11)+E(100,220,66,40,'','#fff0a8',2.5)+N(16,i=>G(`rotate(${-70+i*9.3} 100 222)`,L('M100 180q3 3 0 6t2 5','#d8501a',2)))+P('M62 222q38-34 76 0-38 34-76 0z','#ff7a1a')+P('M76 222q24-20 48 0-24 20-48 0z','#ffd24a')+E(100,222,4,15,'#120706')],
+["Pirates of the Caribbean: The Curse of the Black Pearl",2003,["Hook","Treasure Planet","Master and Commander"],"But why is the rum gone?","It is based on a ride at Disneyland.",
+B('#123a44')+C(100,92,68,'#e9efcf')+C(76,74,10,'#d2dab2')+C(130,112,13,'#d2dab2')+L('M62 176V50M104 176V30M144 176V58','#0d1215',4)+P('M40 64q24 8 46 0l4 34-10-4-8 8-10-8-10 8-14-6zM80 44q26 8 50 0l5 40-12-5-8 9-12-9-12 9-14-6zM124 72q20 6 38 0l4 32-10-4-8 7-10-7-16 4zM38 108q24 8 50 0l3 32-12-5-10 7-12-7-22 4zM78 94q26 8 56 0l3 44-14-6-12 8-14-8-22 5zM122 112q20 6 44 0l3 28-12-4-12 6-24-4z','#15191d')+P('M20 158q14 10 40 10h90q24-4 36-20-2 34-24 48H48q-24-10-28-38z','#0d1215')+N(6,i=>R(58+i*16,176,7,6,'#ffb52e'))+P('M0 196q12-9 25 0t25 0 25 0 25 0 25 0 25 0 25 0 25 0v104H0z','#0c2a33')+C(100,250,36,'#d9a520')+C(100,250,30,'','#8a640c',2)+P('M82 246q0-18 18-18t18 18q0 8-6 12v8H88v-8q-6-4-6-12z','#8a640c')+C(93,246,4.5,'#d9a520')+C(107,246,4.5,'#d9a520')+L('M95 266v-6M100 266v-6M105 266v-6','#d9a520',2)],
+["Spider-Man",2002,["Batman Begins","Superman","Daredevil"],"With great power comes great responsibility.","It was the first movie to earn 100 million dollars in its opening weekend.",
+B('#2456a8')+N(8,i=>L(`M0 0L${[200,200,200,170,120,70,30,0][i]} ${[0,40,90,140,170,180,180,180][i]}`,'#dbe8ff',1.5))+N(5,i=>{const r=34+i*34;return L(`M${r} 0Q${r*.88} ${r*.2} ${r*.96} ${r*.24}T${r*.78} ${r*.6}T${r*.44} ${r*.86}T0 ${r}`,'#dbe8ff',1.5)})+P('M0 300v-70h26v-26h22v40h18v-64h26v70h24v-34h22v26h16v-56h24v40h22v74z','#122a5c')+N(20,i=>R([8,32,72,82,124,160,172,186][i%8],[240,214,192,192,226,198,198,240][i%8]+(i/8|0)*18,4,7,'#ffd96a'))+L('M124 0V62','#fff',3)+L('M112 98L96 74l22-8M136 98l16-24-22-8','#1b3f86',11)+R(110,92,28,40,'#d3202f',8)+P('M110 104h7v26h-7zM131 104h7v26h-7z','#1b3f86')+L('M112 124l-14 16 24 14M136 124l14 16-22 14','#d3202f',9)+E(124,150,15,18,'#d3202f')+P('M112 150q8-10 10 8-8 2-10-8zM136 150q-8-10-10 8 8 2 10-8z','#fff','#17120f',2)],
+["Elf",2003,["The Polar Express","Miracle on 34th Street","Fred Claus"],"His favourite colour is all of them.","The North Pole scenes were filmed in Vancouver.",
+B('#bfe0ee')+FLAKES(26)+P('M0 300v-90h22v-30h20v50h12v70zM200 300v-110h-24v40h-20v-24h-18v94z','#8fb4c8')+P('M166 190v-60h6v-34h5V64h2v32h5v34h6v60z','#7ba1b8')+P('M20 300q4-54 50-60h60q46 6 50 60z','#1f8a45')+P('M66 240h68l-8 18-12-8-14 14-14-14-12 8z','#f7d64a')+R(20,290,160,10,'#17120f')+R(86,216,28,28,'#f0c09b')+E(100,186,34,40,'#f7cda8')+P('M64 186q-10-34 12-36h48q22 2 12 36-2-14-10-20-26 8-52 0-8 6-10 20z','#d9a441')+N(5,i=>C(70+i*15,166,8,'#e6b454'))+P('M60 156q2-70 62-108 18 6 8 18-6 2-8 14 18 30 18 76z','#1f8a45')+P('M58 150h84v16q-42 8-84 0z','#f7d64a')+P('M132 150q22-22 12-62-22 20-18 60z','#d3202f')+C(88,190,3.5,'#2b1b1b')+C(112,190,3.5,'#2b1b1b')+L('M82 204q18 18 36 0','#a8412f',3)+C(78,202,5,'#f2a58c')+C(122,202,5,'#f2a58c')],
+["Shrek",2001,["The Princess Bride","Monsters, Inc.","The Grinch"],"Ogres are like onions.","It won the very first Oscar for best animated feature.",
+B('#f3d98b')+C(54,64,24,'#fff3cf')+P('M0 170q40-40 90-20t110-16v166H0z','#8aa84a')+R(134,92,42,74,'#8a5a33')+P('M126 96l30-22 28 22z','#5c3a1f')+R(142,104,26,62,'#6f4526')+P('M159 120a9 9 0 1 1-8-8 7 7 0 0 0 8 8z','#f3d98b')+PINE(16,176,1.1,'#4f7a34')+P('M0 238q50-16 100-4t100-6v72H0z','#5b7a30')+P('M42 262q-4-84 58-84t58 84q-58 24-116 0z','#7cb83a')+P('M52 212q-26 4-36-14l-6 4-2-20 18-4 2 8q10 14 28 10zM148 212q26 4 36-14l6 4 2-20-18-4-2 8q-10 14-28 10z','#7cb83a')+E(12,190,4,9,'#4f7a22','',0)+E(188,190,4,9,'#4f7a22')+L('M70 210q10-8 20-2M110 208q10-6 20 2','#4a3312',5)+C(82,224,8,'#fff')+C(118,224,8,'#fff')+C(83,225,4,'#4a2b10')+C(117,225,4,'#4a2b10')+E(100,240,14,9,'#6aa52c')+P('M0 256q25-10 50 0t50 0 50 0 50 0v44H0z','#4a6b28')+C(40,276,7,'#7a9a40')+C(150,282,9,'#7a9a40')+C(162,274,5,'#7a9a40')],
+["Men in Black",1997,["The Blues Brothers","Mars Attacks!","Reservoir Dogs"],"Look right at the little red light.","It won an Oscar for its makeup and creatures.",
+B('#e9edf2')+C(100,86,120,'#fff')+N(12,i=>G(`rotate(${i*30} 100 86)`,P('M96 86L100-60l4 146z','#d8e4f2')))+[[52,'#e6b48f','#8a8680',112],[148,'#7a4a2c','#17120f',100]].map(([x,s,h,y])=>P(`M${x-46} 300V${y+88}q2-20 24-26l22-8 22 8q22 6 24 26V300z`,'#121317')+P(`M${x-13} ${y+58}h26l-13 62z`,'#fff')+P(`M${x-4} ${y+64}h8l4 40-8 12-8-12z`,'#121317')+R(x-10,y+36,20,26,s)+E(x,y+16,23,29,s)+P(`M${x-24} ${y+12}q-2-32 24-32t24 32q-6-14-10-16-14 4-28 0-6 4-10 16z`,h)+P(`M${x-22} ${y+8}h44l-3 13h-14l-5-6-5 6h-14z`,'#121317')+L(`M${x-7} ${y+34}h14`,'#5a2d1c',2)).join('')+G('translate(100 262)',E(0,34,18,22,'#5fae4a')+E(0,0,24,20,'#7ccf62')+E(-9,0,6,9,'#121317')+E(9,0,6,9,'#121317')+C(-7,-4,2,'#fff')+C(11,-4,2,'#fff')+L('M-10-18l-6-12M10-18l6-12','#7ccf62',3)+C(-16,-32,4,'#7ccf62')+C(16,-32,4,'#7ccf62'))],
+["Ratatouille",2007,["The Tale of Despereaux","Chocolat","Stuart Little"],"Anyone can cook.","A famous chef, Thomas Keller, designed the dish the food critic loves.",
+B('#f2b79a')+C(156,60,22,'#fff0d6')+P('M36 230q8-60 12-130l3-30 3 30q4 70 12 130h-8q-7-26-14 0z','#8d5a66')+R(40,160,22,5,'#8d5a66')+R(44,118,14,4,'#8d5a66')+P('M0 230h200v70H0z','#7a3b48')+P('M74 214q-20-6-20-36 0-30 30-30 6-26 32-26t32 26q30 0 30 30 0 30-20 36z','#fff')+P('M78 210h76v40q-38 12-76 0z','#f2ece2')+L('M92 200v-24M116 198v-34M140 200v-24','#d9d0c2',3)+P('M150 236q40 14 34-22-4-20-20-10','','#d98a94',5)+E(116,222,0,0,'#fff')+P('M84 262q6-30 32-30t32 30z','#6f86a8')+C(92,236,11,'#6f86a8')+C(140,236,11,'#6f86a8')+C(92,236,6,'#e7a9b0')+C(140,236,6,'#e7a9b0')+C(107,250,3.5,'#17120f')+C(125,250,3.5,'#17120f')+C(116,258,4,'#d9707c')+L('M106 258l-22-3M106 261l-20 5M126 258l22-3M126 261l20 5','#3a2b3a',1.5)+R(40,264,150,8,'#d8dde3',4)+R(56,272,118,28,'#aeb6c0',4)+L('M26 268h30','#17120f',7)],
+["Beauty and the Beast",1991,["Sleeping Beauty","The Hunchback of Notre Dame","Tangled"],"Be our guest.","It was the first animated movie nominated for the best picture Oscar.",
+B('#2b1d5a')+STARS(20,120,'#cdb8ff')+N(3,i=>C(100,150,120-i*24,['#3a2a75','#4a3790','#5d47a8'][i]))+P('M48 238V120q0-58 52-58t52 58v118z','#ffffff2b','#dfe6ff',3)+C(100,56,6,'#dfe6ff')+L('M62 200v-78q2-32 22-42','#ffffffa8',4)+L('M100 234q-6-40 0-90','#3f9a4e',5)+P('M99 196q-24 2-28-20 22-2 28 20zM100 180q20 0 26-18-20-2-26 18z','#3f9a4e')+P('M100 150q-28-4-26-34 2-16 26-18 24 2 26 18 2 30-26 34z','#d3142e')+P('M100 98q-14 10-6 24 14 8 18-6-4-12-12-18zM74 112q6 26 26 38-26-2-26-38zM126 112q-6 26-26 38 26-2 26-38z','#a00d22')+L('M96 116q4 6 8 0','#ff8a96',3)+[[74,226],[122,230],[136,222]].map(([x,y])=>E(x,y,8,4,'#d3142e')).join('')+E(100,240,64,10,'#e8b53a')+P('M44 244h112l-10 18H54z','#c4901c')+R(0,262,200,38,'#1b1140')]
+]},
+modern:{name:"2008 to today",era:"now",list:[
+["Up",2009,["Big Hero 6","James and the Giant Peach","Around the World in 80 Days"],"Adventure is out there!","The artists drew more than 20,000 balloons for the scene where the house lifts off.",
+B('#8fd3f4')+P('M20 250a16 16 0 0 1 10-28 24 24 0 0 1 44-4 18 18 0 0 1 20 32z','#fff')+P('M130 284a14 14 0 0 1 8-24 20 20 0 0 1 36-4 16 16 0 0 1 20 28z','#fff')+N(13,i=>L(`M100 172L${40+i*10} 100`,'#ffffffb0',1))+N(46,i=>{const a=i*2.4,r=10*Math.sqrt(i);return E((100+r*Math.cos(a)).toFixed(1),(76+r*.86*Math.sin(a)).toFixed(1),10,12,['#e2323c','#f7a52b','#f7d64a','#5fbf6a','#3aa0ff','#9a5fd0','#ff8fb8'][i%7])})+P('M70 196l30-26 30 26z','#6b4a8f')+R(114,170,8,18,'#c8704a')+R(76,196,48,36,'#f7d98a')+R(82,204,12,14,'#5a9bd0')+R(106,204,12,14,'#5a9bd0')+R(94,212,11,20,'#c8202c')+R(70,232,60,5,'#fff')+P('M76 196l24-20 24 20z','#f2a7c0')+C(100,188,4,'#fff')],
+["Frozen",2013,["The Snow Queen","Happy Feet","Ice Age"],"Let it go.","“Let It Go” was written in a single day, and it changed the story’s villain into a hero.",
+B('#5aa7dc')+P('M0 200L50 120l30 40 40-70 40 66 40-36v180H0z','#8cc6ea')+P('M76 220V130l10-26 10 26v-34l12-44 12 44v34l10-26 10 26v90z','#d9f2ff')+P('M108 52l12 44v124h-12zM130 104l10 26v90h-10z','#a8dcf5')+P('M98 220v-30l10-14 10 14v30z','#5aa7dc')+G('translate(48 56)',N(6,i=>G(`rotate(${i*60})`,L('M0 0V-32M0-14l-8-8M0-14l8-8M0-24l-6-6M0-24l6-6','#fff',3))))+P('M0 224q90-26 200 0v76H0z','#f4fbff')+E(142,274,26,20,'#fff','#c3dff0',2)+C(142,244,15,'#fff','#c3dff0',2)+E(142,220,15,17,'#fff','#c3dff0',2)+P('M142 220l-28 5 28 5z','#f28a2c')+C(137,213,2.5,'#17120f')+C(149,213,2.5,'#17120f')+P('M133 232q9 8 18 0l-3 8h-12z','#17120f')+R(138,233,8,5,'#fff')+L('M128 242l-22-14M156 242l22-16M140 204l-4-12M144 204l4-13','#6b4a2a',3)+C(142,246,2.5,'#17120f')+C(142,268,2.5,'#17120f')+FLAKES(18)],
+["Barbie",2023,["Legally Blonde","Clueless","Mean Girls"],"She’s everything. He’s just Ken.","The set used so much pink paint that the supplier said it ran out.",
+B('#ff7fbf')+C(100,110,64,'#ffd1e8')+N(5,i=>R(0,130+i*10,200,4,'#ff7fbf'))+[[26,1],[176,-1]].map(([x,s])=>L(`M${x} 210Q${x+s*10} 150 ${x} 92`,'#c4568f',7)+N(5,i=>G(`translate(${x} 92) rotate(${-90+i*45})`,P('M0 0q10-22 0-40-10 18 0 40z','#e0218a')))).join('')+R(0,210,200,90,'#ffe0c2')+P('M14 238q2-22 30-24l24-2 18-24h42l16 26q34 0 44 14l2 14q0 8-8 8H22q-8 0-8-12z','#e0218a')+P('M74 212l16-20h30l12 20z','#ffd9ee')+R(14,234,176,5,'#ff9fd0')+C(50,250,16,'#33202b')+C(50,250,8,'#fff')+C(152,250,16,'#33202b')+C(152,250,8,'#fff')+C(184,230,5,'#fff6b8')+P('M62 26q12-4 18 12 14 30 50 32 16 0 16 12H112q-26-2-38-26v28h-5q-1-34-7-58z','#e0218a')+P('M66 30q8 0 12 10 14 32 50 34-40 4-54-22-6-10-8-22z','#ff4fae')],
+["Black Panther",2018,["Catwoman","Avatar","Aquaman"],"Wakanda forever!","It was the first superhero movie nominated for the best picture Oscar.",
+B('#2a1150')+C(100,118,88,'#4a1f8c')+C(100,118,64,'#6b2fc4')+P('M0 212l30-40 20 16 26-36 24 26 28-30 24 38 22-18 26 36v96H0z','#180a30')+P('M52 200V92L46 44l34 24q20-6 40 0l34-24-6 48v108q-48 30-96 0z','#0b0a10')+P('M60 60l12 12-10 14zM140 60l-12 12 10 14z','#2a2736')+P('M66 118q18-4 28 14-20 8-28-14zM134 118q-18-4-28 14 20 8 28-14z','#f3f0ff')+L('M100 78v36M82 84l12 20M118 84l-12 20M92 160l8 8 8-8M76 150l14 24M124 150l-14 24','#8f8aa8',2)+N(9,i=>G(`rotate(${-52+i*13} 100 150)`,P('M95 252q-1 26 5 34 6-8 5-34z','#d9d6e6')+C(100,250,4,'#8f5cff')))],
+["Inside Out",2015,["The Emoji Movie","Soul","Encanto"],"Meet the little voices inside your head.","Fear, Sadness, Joy, Disgust and Anger each have their own colour.",
+B('#3a3f9f')+P('M54 300v-46q-34-26-34-86 0-78 78-80 74 0 80 68l14 34q2 8-10 10v24q0 22-26 20h-14v56z','#ffd9b8')+P('M20 160q-4-86 78-88 78 0 82 74-20-34-46-30-30 26-70 14-16 10-20 60-20-10-24-30z','#d99a4a')+[[70,176,'#f7d13a',0],[112,166,'#3a7be0',1],[92,212,'#e2323c',2],[134,206,'#5fbf4a',3],[56,214,'#9a5fd0',4]].map(([x,y,f,k])=>C(x,y,19,f)+C(x-6,y-7,5,'#ffffff90')+C(x-6,y,2.5,'#17120f')+C(x+6,y,2.5,'#17120f')+[L(`M${x-7} ${y+6}q7 8 14 0`,'#17120f',2),L(`M${x-6} ${y+10}q6-6 12 0`,'#17120f',2),L(`M${x-7} ${y+9}h14M${x-10} ${y-7}l7 3M${x+10} ${y-7}l-7 3`,'#17120f',2),L(`M${x-5} ${y+8}q6-4 11-2`,'#17120f',2),E(x,y+9,3,4,'#17120f')][k]).join('')+N(9,i=>C(14+i*22,28+(i*29)%36,4,['#f7d13a','#3a7be0','#e2323c','#5fbf4a','#c58af0'][i%5]))],
+["A Minecraft Movie",2025,["Wreck-It Ralph","The Lego Movie","Ready Player One"],"Chicken jockey!","It was filmed in New Zealand, with Jack Black as Steve.",
+B('#7cc3f7')+R(140,20,36,36,'#fff3a8')+R(16,40,60,12,'#fff')+R(28,28,36,12,'#fff')+N(10,i=>{const y=[170,150,150,170,190,190,170,170,150,170][i];return R(i*20,y,20,300-y,'#8a5a33')+R(i*20,y,20,12,'#5fae3a')+R(i*20+4,y+12,6,5,'#5fae3a')+R(i*20+10,y+34,6,6,'#6f4526')+R(i*20+3,y+58,6,6,'#a06c40')})+R(0,250,200,50,'#7d7f85')+N(16,i=>R((i*37)%196,254+(i*17)%40,8,8,i%4===0?'#5ee0e6':i%2?'#6b6d73':'#93959b'))+R(28,92,8,58,'#6f4526')+R(8,56,48,40,'#3f8a2a')+R(16,48,32,8,'#4fa036')+R(92,150,14,30,'#f29ac0')+R(130,150,14,30,'#f29ac0')+R(84,112,66,42,'#f7a8cb')+R(72,98,34,34,'#f7a8cb')+R(74,108,8,7,'#fff')+R(78,108,4,7,'#17120f')+R(94,108,8,7,'#fff')+R(94,108,4,7,'#17120f')+R(80,118,16,10,'#e07fae')+G('rotate(45 160 224)',R(156,190,8,66,'#6f4526')+P('M132 190h12v-8h32v8h12v12h-12v-4h-32v4h-12z','#5ee0e6'))],
+["Inception",2010,["The Matrix","Tenet","Shutter Island"],"A dream within a dream.","The hallway fight was filmed in a real set that spun around.",
+B('#8fa3b0')+P('M0 0h200v70h-14v26h-22V60h-18v50h-24V56h-20v36h-26V64H56v42H32V72H14v22H0z','#4d606e')+P('M0 300V206h16v-24h22v36h20v-52h24v44h22v-28h20v40h24v-56h22v34h30v100z','#34444f')+N(24,i=>R(6+(i*31)%188,i%2?236+(i*7)%50:8+(i*7)%40,4,7,'#c9d8e0'))+E(100,238,52,9,'#24313a')+P('M60 160q40-16 80 0 2 18-32 40l-8 40-8-40q-34-22-32-40z','#c9a24a')+P('M100 154q26 0 40 6 2 18-32 40l-8 40z','#99731f')+E(100,159,40,8,'#e6c878')+R(96,120,8,38,'#c9a24a',3)+C(100,118,6,'#e6c878')+L('M42 176q-10 12 4 20M158 176q10 12-4 20','#fff',3)],
+["Avatar",2009,["Fern Gully","John Carter","Guardians of the Galaxy"],"I see you.","It is the highest-earning movie ever. Its director, James Cameron, is Canadian.",
+B('#0b2a5a')+STARS(20,90)+C(146,66,48,'#2f6fc0')+E(146,60,46,8,'#4a8ad8')+E(150,80,42,6,'#245aa0')+[[50,104,1],[128,158,.900],[34,190,.600]].map(([x,y,s])=>G(`translate(${x} ${y}) scale(${s})`,P('M-40 0q40-18 80 0-4 26-18 34l-8 26-12-14-10 24-10-28q-16-10-22-42z','#3b4a6b')+P('M-40 0q8-22 40-22t40 22q-8 10-16 4-10 10-24 2-14 8-22-2-10 6-18-4z','#2f9a7a')+L('M10 6v40','#bfe8ff',3))).join('')+P('M0 300v-46q50-26 100-6t100-8v60z','#06182f')+N(6,i=>{const x=18+i*33,h=40+(i*23)%30;return L(`M${x} 300q-4-${h/2} 0-${h}`,'#1fd6c4',3)+C(x,300-h,6,'#7af7e6')+C(x,300-h,11,'#7af7e63a')})+[[96,60],[70,226],[164,222]].map(([x,y])=>N(9,i=>G(`rotate(${i*40} ${x} ${y})`,L(`M${x} ${y}v-13`,'#eafcff',1.5)))+C(x,y,3,'#fff')).join('')+P('M168 124l16-8 18 0-14 6 10 8-18-2z','#ff8a3c')],
+["Moana",2016,["Lilo & Stitch","Pocahontas","Luca"],"The ocean chose her.","Auliʻi Cravalho was 14 when she was picked to be Moana’s voice.",
+B('#ffd08a')+C(100,120,58,'#fff0c0')+P('M0 170q40-26 70-8 40-30 130 4v20H0z','#3f8f6a')+R(0,176,200,124,'#1aa6b8')+P('M96 184V60Q150 90 150 160q-26 18-54 14z','#f4e3c0')+P('M96 60q54 30 54 100l-10 6Q136 100 96 78z','#e4c998')+L('M124 128q-14-2-14 12t16 12 14-18-18-20','#c8402c',5)+L('M96 188V54','#6f4526',5)+P('M46 184h104q-6 18-22 18H66q-16 0-20-18z','#8a5a33')+R(56,208,86,7,'#6f4526',3)+L('M74 200v10M120 200v10','#6f4526',3)+P('M0 214q14-12 28 0t28 0 28 0 28 0 28 0 28 0 32 0v86H0z','#1590a4')+P('M200 300H60q70 0 90-40 10-34-20-34-18 2-14 18-22-30 14-44 48-10 70 30z','#5fd3dc')+P('M200 236q-24-34-62-28 40 0 52 30t-20 62h30z','#c5f3f2')+C(54,262,17,'#2fb86a')+L('M54 262q6-2 4-7t-10-2-2 14 16 0','#d5ffe2',2.5)],
+["Coco",2017,["Encanto","The Book of Life","Rio"],"Remember me.","Its song “Remember Me” won an Oscar.",
+B('#2b1555')+STARS(26,140,'#ffe9a0')+N(6,i=>P(`M${i*36-6} 18h32v26l-5 7-5-7-6 7-6-7-5 7-5-7z`,['#ff5fa2','#3ac0c9','#f7a52b','#9a5fd0','#5fbf6a','#e2323c'][i])+C(i*36+10,31,5,'#2b1555'))+L('M0 18q100 8 200 0','#fff',1.5)+P('M0 300Q80 250 100 190t100-60v50q-60 10-60 60t-40 60z','#f28a1c')+N(40,i=>C(14+i*4.6+(i*13)%12,292-i*3.8+(i*29)%26,3.5,i%2?'#ffb52e':'#ffd35c'))+G('rotate(-24 100 170)',R(94,62,12,96,'#e9dcc0')+P('M88 48h24l4 22H84z','#fffaf0')+C(82,56,3,'#d9a520')+C(118,56,3,'#d9a520')+E(100,172,32,28,'#fffaf0')+E(100,214,42,36,'#fffaf0')+C(100,190,13,'#2b1555')+C(100,190,17,'','#d9a520',2)+C(84,218,7,'#2b1555')+C(116,218,7,'#2b1555')+P('M100 222l-4 9h8z','#2b1555')+L('M84 238h32M88 234v8M96 234v8M104 234v8M112 234v8','#2b1555',2)+L('M97 70v160M103 70v160','#b9a58a',1))],
+["The Hunger Games",2012,["Brave","Robin Hood","Divergent"],"May the odds be ever in your favour.","The forest scenes were filmed in North Carolina.",
+B('#1a1412')+P('M100 296q-86-20-76-104 6-40 34-64-2 24 12 32 0-60 40-100-2 34 16 52 16 16 22 44 8-10 8-26 24 30 20 72-6 74-76 94z','#c93a12')+P('M100 296q-54-16-50-76 4-24 18-38 2 18 12 22 0-40 26-70 0 26 12 40t18 36q6-6 6-16 14 20 12 42-4 48-54 60z','#f2801c')+P('M100 296q-28-12-26-46 2-14 10-22 4 12 10 12 2-20 14-36 4 20 12 30t8 26q-4 28-28 36z','#ffd24a')+L('M52 44Q150 70 156 180q2 50-26 92','#e6c06a',8)+L('M52 44Q42 166 130 272','#fff',1.5)+L('M34 190L176 92','#e9e2d4',5)+P('M190 82l-26 6 12 16z','#e9e2d4')+P('M34 190l-16 2 8-10-10-6 18-4zM40 186l-4 14 10-6z','#c93a12')+C(52,44,5,'#e6c06a')+C(130,272,5,'#e6c06a')],
+["Wicked",2024,["Maleficent","Hocus Pocus","Into the Woods"],"She’s defying gravity.","Cynthia Erivo and Ariana Grande sang live while filming.",
+R(0,0,100,300,'#1f8a5a')+R(100,0,100,300,'#ff9fcb')+C(100,150,84,'#ffffff2e')+P('M12 170q30-14 54-14l18-88q4-14 16-26V186q-60 4-88-16z','#101513')+P('M52 158q24-6 48-6v14q-30 0-52 6z','#3f5a4a')+P('M100 152h40v18h-40z','#f7f2ff')+P('M100 150l-0-46 14 18 12-30 12 30 18-18-6 50z','#f7e08a')+C(126,90,5,'#fff')+C(156,102,4,'#fff')+C(126,132,5,'#ff4fae')+L('M160 262L150 196','#d9a520',4)+P('M150 172l6 14 15 1-12 10 4 15-13-8-13 8 4-15-12-10 15-1z','#fff6b8')+L('M34 270L78 200','#6f4526',6)+P('M40 260l-28 22 8 10 6-4 6 8 20-26z','#c9a24a')+N(12,i=>C(112+(i*37)%82,20+(i*53)%260,2.5,'#fff'))+N(8,i=>C(8+(i*41)%84,20+(i*67)%130,2,'#a5f0c0'))],
+["Oppenheimer",2023,["Dunkirk","The Imitation Game","A Beautiful Mind"],"Now I am become Death.","It won seven Oscars, including best picture.",
+B('#1c0f0c')+C(100,150,130,'#4a1a0c')+C(100,140,100,'#a83a10')+C(100,130,72,'#ee7a1a')+C(100,124,46,'#ffd24a')+N(3,i=>G(`rotate(${i*60} 100 124)`,E(100,124,92,26,'','#fff0c0',2)+C(192,124,5,'#fff')))+P('M34 300q4-46 44-54h44q40 8 44 54z','#0c0807')+R(86,214,28,38,'#0c0807')+E(100,192,27,36,'#0c0807')+P('M34 172q20-10 34-8 0-38 14-42 10-2 18 4 8-6 18-4 14 4 14 42 16-2 34 8-30 12-66 12t-66-12z','#0c0807')+L('M69 160q31 8 62 0','#4a1a0c',4)+L('M124 212l26 6v-8','#0c0807',5)],
+["Despicable Me",2010,["Megamind","Monsters, Inc.","The Smurfs"],"He plans to steal the moon.","Steve Carell made up the villain’s unusual accent.",
+B('#3a4a7a')+C(150,52,30,'#f1eed8')+C(142,46,6,'#dcd8ba')+C(160,62,4,'#dcd8ba')+L('M150 0v22M128 20l-14-12M172 20l14-12','#c3c9d1',2)+STARS(18,90)+P('M40 300V152q0-64 60-64t60 64v148z','#f9d72f')+P('M40 240h24v-28h72v28h24v60H40z','#2f5fb0')+L('M64 214L40 194M136 214l24-20','#2f5fb0',9)+C(66,220,3,'#17120f')+C(134,220,3,'#17120f')+R(88,232,24,20,'#264f96',4)+R(40,142,120,14,'#2a2a30')+C(100,148,33,'#a9b1bb')+C(100,148,25,'#fff')+C(100,150,11,'#8a5a2a')+C(100,150,5.5,'#17120f')+C(104,146,2.5,'#fff')+L('M80 194q20 14 40 0','#17120f',3)+L('M92 90l-4-18M100 88V68M108 90l5-18','#17120f',3)+P('M154 262q26-2 34-40l5 2q2 50-34 54z','#ffe25a','#b98d0a',2)],
+["Turning Red",2022,["Kung Fu Panda","Brother Bear","My Neighbour Totoro"],"Growing up is a beast.","Its director, Domee Shi, grew up in Toronto, where the story is set.",
+B('#8ad0d8')+C(48,54,22,'#fff3cf')+P('M158 220V96l3-60 3 60v124z','#7a8fa5')+E(161,94,13,8,'#7a8fa5')+R(155,82,12,6,'#7a8fa5')+P('M0 230v-40h20v-22h18v50h14v14zM126 230v-34h16v-18h14v52h24v-44h20v44z','#a9bccb')+P('M0 226h200v74H0z','#5f7a8a')+P('M34 300q-10-60 20-88h92q30 28 20 88z','#c8402c')+C(58,130,20,'#c8402c')+C(142,130,20,'#c8402c')+C(58,130,11,'#fff1e0')+C(142,130,11,'#fff1e0')+E(100,176,60,52,'#dc5236')+P('M52 192q2-30 28-24l20 16 20-16q26-6 28 24-14 34-48 34t-48-34z','#fff1e0')+E(76,160,11,7,'#fff1e0')+E(124,160,11,7,'#fff1e0')+C(78,176,6,'#2b1712')+C(122,176,6,'#2b1712')+C(80,174,2,'#fff')+C(124,174,2,'#fff')+E(100,190,8,6,'#2b1712')+P('M88 202h24q-2 14-12 14t-12-14z','#7a1a1a')+P('M20 290q-30-50 10-80 20-4 18 14-24 20 0 60z','#dc5236')+L('M8 244l26 8M14 226l22 10M14 266l24 2','#8f2a1c',6)],
+["WALL-E",2008,["Short Circuit","I, Robot","Robots"],"The last one left to clean up the planet.","Hardly a word is spoken in the first half hour.",
+B('#e8b36a')+C(150,56,26,'#ffe9b8')+P('M0 226V120h26v-28h26v40h18v94zM200 226V140h-22v-34h-24v50h-16v70z','#b87a3c')+N(26,i=>R((i*2%4)*13+(i>12?148:4),130+(i%13)*8,9,5,'#9a6028'))+R(0,220,200,80,'#a3682f')+P('M52 268l12-46h20l12 46zM112 268l12-46h20l12 46z','#4a4038')+C(62,262,6,'#8f8578')+C(86,262,6,'#8f8578')+C(122,262,6,'#8f8578')+C(146,262,6,'#8f8578')+R(66,164,74,68,'#e0a22c',4)+R(74,172,58,26,'#c4861a',2)+R(80,178,18,8,'#5a4a30')+C(120,184,5,'#c8202c')+L('M103 164v-26','#6b6258',8)+L('M66 190l-22 14 8 14M140 190l24 4','#8f8578',8)+G('rotate(-7 82 122)',P('M62 106h34l8 14-8 20H66l-8-16z','#b9b2a4')+C(82,122,13,'#17120f')+C(82,122,6,'#4a6a80')+C(79,118,3,'#fff'))+G('rotate(7 126 122)',P('M144 106h-34l-8 14 8 20h30l8-16z','#b9b2a4')+C(124,122,13,'#17120f')+C(124,122,6,'#4a6a80')+C(121,118,3,'#fff'))+P('M162 208v-26h16v14l14 6v8z','#6b4a2a')+L('M170 182v-22','#4f9a3a',3)+P('M170 166q-14 0-14-12 14 0 14 12zM170 162q0-14 14-14 0 14-14 14z','#6fc04d')]
+]}
+};
+</script>
+<script>
+{
+const $=id=>document.getElementById(id), KEY='poster-trivia-1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const CATS=Object.keys(BANK), Q={};
+for(const c of CATS)BANK[c].list.forEach(([a,year,w,hint,f,art],k)=>Q[c+k]={c,a,year,w,hint,f,art,era:BANK[c].era});
+
+/* Each player is a popcorn bucket. The heap grows with the score. */
+const COLOURS=[['Red','#d3202f'],['Blue','#2f63c9'],['Green','#1f8a45'],['Purple','#7a3fb0'],['Orange','#e8701a'],['Teal','#0f8c8c']];
+const HEAP=[];for(let y=0;y<7;y++)for(let x=0;x<7-y;x++)HEAP.push([20+y*5+x*10,47-y*8]);
+const bucket=(p,score)=>{const [n,f]=COLOURS[p.a],k=score==null?13:Math.min(score,HEAP.length);
+return `<svg viewBox="0 0 100 130" role="img" aria-label="${esc(p.name)||'Player'}, ${n.toLowerCase()} bucket">${E(50,54,33,6,'#3a1a10')}${HEAP.slice(0,k).map(([x,y],i)=>C(x-3,y+1,5.5,'#fff3c4')+C(x+4,y,5.5,i%2?'#ffe08a':'#fff8dc')+C(x,y-4,5,'#fffbea')).join('')}${P('M14 54H86L77 126H23Z','#fff')}${P('M14 54h12l5 72h-8zM38 54h9l1 72h-7zM60 54h-7l-1 72h7zM86 54H72l-5 72h10z',f)}${E(50,88,21,17,'#fff')}${C(43,84,3,'#2a0810')}${C(57,84,3,'#2a0810')}${L('M42 93q8 8 16 0','#2a0810',2.5)}${P('M12 52h76v6H12z',f)}</svg>`};
+
+/* Phones can only join when the page is on an ordinary website: not a local file, and not inside Claude. */
+const OWN=self===top&&!window.claude, CAN=OWN&&/^https?:$/.test(location.protocol);
+const fresh=()=>({v:1,room:'',phones:{},screen:'home',players:[{id:1,name:'Mom',a:0,era:'then'},{id:2,name:'Dad',a:1,era:'then'},{id:3,name:'Sister',a:2,era:'now'},{id:4,name:'Me',a:3,era:'now'}],mode:'all',look:'whole',art:OWN?'real':'drawn',len:20,timer:0,cats:[...CATS],rounds:[],i:0,seen:[]});
+let S=fresh(), tick=0, left=0, shownAt=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const pts=(p,r)=>!r.right.includes(p.id)?0:Q[r.q].era&&Q[r.q].era!==p.era?2:1;
+const score=p=>S.rounds.reduce((n,r)=>n+pts(p,r),0);
+const and=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a.at(-1);
+
+const total=()=>{const pool=S.cats.reduce((n,c)=>n+BANK[c].list.length,0),k=S.players.length;
+  return S.mode==='turns'?Math.min(Math.ceil(S.len/k),Math.floor(pool/k))*k:Math.min(S.len,pool)};
+/* Deal evenly across the sets, and hold back posters played before until a set runs out. */
+const pickFrom=(c,skip)=>{const all=BANK[c].list.map((m,k)=>c+k).filter(q=>!skip.has(q));if(!all.length)return null;
+  let pool=all.filter(q=>!S.seen.includes(q));
+  if(!pool.length){S.seen=S.seen.filter(q=>Q[q]&&Q[q].c!==c);pool=all}
+  return shuffle(pool)[0]};
+const makeRound=q=>({q,opts:shuffle([Q[q].a,...Q[q].w]),right:[],pick:null,picks:{},hint:false,shown:false});
+const deal=()=>{const n=total(),out=[],used=new Set();
+  while(out.length<n)for(const c of shuffle(S.cats)){if(out.length>=n)break;const q=pickFrom(c,used);if(q){used.add(q);out.push(makeRound(q))}}
+  return out};
+const see=()=>{const q=S.rounds[S.i]?.q;if(q&&!S.seen.includes(q))S.seen.push(q)};
+
+/* REAL POSTERS, optional. Loaded live from TMDB with the player's own free key, which stays in this browser.
+   Only posters TMDB lists as having no wording are used, so the title can't give the answer away. Otherwise the drawing is shown. */
+const TM={key:'',msg:'',got:{}};try{TM.key=localStorage.getItem('poster-tmdb-key')||''}catch{}
+const REAL=()=>OWN&&S.art==='real'&&TM.key;
+const tmdb=async(path,args={})=>{const u=new URL('https://api.themoviedb.org/3/'+path),long=TM.key.length>60;
+  for(const k in args)u.searchParams.set(k,args[k]);if(!long)u.searchParams.set('api_key',TM.key);
+  const r=await fetch(u,{headers:long?{Authorization:'Bearer '+TM.key}:{},signal:AbortSignal.timeout(8000)});
+  if(!r.ok)throw Object.assign(new Error('tmdb'),{status:r.status});return r.json()};
+const findPoster=async id=>{const m=Q[id],query=m.a.replace(/’/g,"'"),near=x=>Math.abs(parseInt(x.release_date)-m.year)<2;
+  let hit=(await tmdb('search/movie',{query,primary_release_year:m.year})).results.find(near);
+  hit||=(await tmdb('search/movie',{query})).results.find(near);if(!hit)return '';
+  const list=(await tmdb(`movie/${+hit.id}/images`,{include_image_language:'null'})).posters.filter(p=>!p.iso_639_1&&/^\/[\w-]+\.(jpg|png)$/.test(p.file_path));
+  if(!list.length)return '';const src='https://image.tmdb.org/t/p/w780'+list.sort((a,b)=>b.vote_count-a.vote_count)[0].file_path;
+  await new Promise((ok,no)=>{const i=new Image;i.onload=ok;i.onerror=no;i.src=src;setTimeout(no,10000)});return src};
+const fetchPoster=i=>{const r=S.rounds[i];if(!r||!REAL()||r.q in TM.got)return;TM.got[r.q]=null;
+  findPoster(r.q).catch(()=>'').then(src=>{TM.got[r.q]=src;if(S.screen==='play'&&S.rounds[S.i]?.q===r.q){if(!r.shown)left=shownAt=0;draw()}})};
+const checkKey=async()=>{if(!TM.key){TM.msg='';return draw()}TM.msg='Checking the key…';draw();
+  try{await tmdb('configuration');TM.msg='✓ That key works. Real posters are on.'}catch(e){TM.msg=e.status===401?'TMDB didn’t accept that key. Copy it again and check nothing is missing.':'Couldn’t reach TMDB. Check the internet connection.'}
+  TM.got={};if(S.screen==='home')draw()};
+const loading=r=>!!(REAL()&&TM.got[r.q]===null);
+
+const poster=r=>{const m=Q[r.q],src=REAL()&&TM.got[r.q];
+  if(loading(r))return '<div class="frame"><p role="status">Loading the poster…</p></div>';
+  if(!shownAt)shownAt=Date.now();const gone=(Date.now()-shownAt)/1000;
+  return `<div class="frame">${src?`<img src="${esc(src)}" alt="Movie poster with no title">`:`<svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${r.shown?esc(m.a)+' poster':'Movie poster with no title'}">${m.art}</svg>`}
+  ${S.look==='slow'&&!r.shown?`<div class="tiles">${Array.from({length:24},(_,k)=>`<i style="animation-delay:${((k*7+S.i*5)%24*.75+.5-gone).toFixed(2)}s"></i>`).join('')}</div>`:''}</div>`};
+const row=()=>`<ul id="row">${S.players.map(p=>{const n=score(p);return `<li>${bucket(p,n)}<span>${esc(p.name)}<strong>${n}</strong></span></li>`}).join('')}</ul>`;
+const chips=(key,list)=>`<div class="set">${list.map(([v,t])=>`<button id="${key}-${v}" data-set="${key}" data-v="${v}" aria-pressed="${key==='cats'?S.cats.includes(v):S[key]===v}">${t}</button>`).join('')}</div>`;
+
+const VIEWS={
+home:()=>{const n=total();return `<section class="panel"><h2>Who’s playing?</h2><p>Tap a bucket to change its colour. “Grew up in” sets who earns double points: a right answer about the other generation’s movies is worth two.</p>
+<div id="crew">${S.players.map(p=>`<div class="mate"><button data-animal="${p.id}" id="an-${p.id}" aria-label="Change bucket colour for ${esc(p.name)}">${bucket(p,null)}</button><input id="nm-${p.id}" data-name="${p.id}" value="${esc(p.name)}" maxlength="10" aria-label="Player name" autocomplete="off"><button class="x" id="rm-${p.id}" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}" ${S.players.length<3?'hidden':''}>×</button><label for="er-${p.id}">Grew up in<select id="er-${p.id}" data-era="${p.id}"><option value="then" ${p.era==='then'?'selected':''}>the 70s and 80s</option><option value="now" ${p.era==='now'?'selected':''}>the 2000s or later</option></select></label></div>`).join('')}</div>
+${S.players.length<6?'<button class="ghost" id="add">Add a player</button>':''}</section>
+<section class="panel"><h2>Set up the show</h2>
+<fieldset><legend>How to play</legend>${chips('mode',[['all','Everyone answers'],['turns','Take turns'],...(CAN?[['phones','Everyone on their own phone']]:[])])}<p class="note">${S.mode==='phones'?'Put this on a screen everyone can see. Next you get a QR code: everyone scans it, taps their name, and answers on their own phone.':S.mode==='all'?'Put this on a screen everyone can see. On “three”, everyone holds up one to four fingers for their answer. Reveal it, then tap who was right.':'Each poster is for one player, who taps an answer. Pass the phone or shout it out.'}</p></fieldset>
+<fieldset><legend>Showing the poster</legend>${chips('look',[['whole','All at once'],['slow','Uncovered bit by bit']])}</fieldset>
+${OWN?`<fieldset><legend>Poster pictures</legend>${chips('art',[['real','Real posters'],['drawn','Drawn for this game']])}
+${S.art==='real'?`<div class="key"><p>Real posters load live from TMDB, a free movie database. It needs your own free key: make an account at <a href="https://www.themoviedb.org/signup">themoviedb.org</a>, then copy the API key from <a href="https://www.themoviedb.org/settings/api">your API settings</a>. The key stays in this browser.</p><label for="tk"><b>TMDB key</b></label><input id="tk" value="${esc(TM.key)}" autocomplete="off" spellcheck="false" autocapitalize="off"><p role="status" style="margin:8px 0 0"><b>${esc(TM.msg||(TM.key?'':'Until you add a key, you’ll see the drawn posters.'))}</b></p><p style="margin:8px 0 0">If a movie has no poster without words on it, you’ll see the drawn one. This product uses the TMDB API but is not endorsed or certified by TMDB.</p></div>`:''}</fieldset>`:''}
+<fieldset><legend>Posters</legend>${chips('len',[[10,'10'],[20,'20'],[30,'30'],[48,'All 48']])}</fieldset>
+<fieldset><legend>Timer</legend>${chips('timer',[[0,'Off'],[20,'20 seconds'],[40,'40 seconds']])}</fieldset>
+<fieldset><legend>Movies from</legend>${chips('cats',CATS.map(c=>[c,BANK[c].name]))}</fieldset>
+<div class="acts" style="margin-top:0"><button class="go" id="start2">Start the show</button><span>${n} posters${S.mode==='turns'?`, ${n/S.players.length} each`:''}</span></div></section>
+${CAN?'<p><a href="../family-trivia/">Play Family canoe trivia instead</a></p>':''}`},
+
+lobby:()=>{const url=joinURL(),on=S.players.filter(p=>holder(p.id)).length;return `<section class="panel" id="join"><div>${NET.ok?qr(url):''}<p role="status" style="margin:12px 0 0">${NET.ok?`<code>${esc(url)}</code>`:esc(NET.status)}</p></div>
+<div><h2 id="q" tabindex="-1">Scan to join</h2><p>Point your phone’s camera at the code and tap your name. It works best when everyone is on the same Wi-Fi.</p>
+<ul>${S.players.map(p=>`<li><b>${esc(p.name)}</b>${holder(p.id)?'✓ Joined':'No phone yet'}${!holder(p.id)&&S.players.length>2?`<button id="rm-${p.id}" data-drop="${p.id}" aria-label="Remove ${esc(p.name)}">×</button>`:'<i style="width:8px"></i>'}</li>`).join('')}</ul>
+<p class="note">Anyone without a phone can call out their answer. Tap their name after each reveal if they were right.</p>
+<div class="acts"><button class="go" id="launch" ${on?'':'disabled style="opacity:.5"'}>Start the show</button><button class="ghost" id="home" style="margin:0">Back to setup</button></div></div></section>`},
+
+play:()=>{const r=S.rounds[S.i],q=Q[r.q],all=S.mode!=='turns',me=S.players[S.i%S.players.length],who=q.era?S.players.filter(p=>p.era!==q.era&&(all||p===me)):[];
+return `<div class="show">${poster(r)}<div><div class="meta"><span>${BANK[q.c].name}</span><span>Poster ${S.i+1} of ${S.rounds.length}</span></div>
+${S.timer&&!r.shown?'<div id="time"><b style="width:100%"></b></div><p id="up" role="status"></p>':''}
+${who.length&&!r.shown?`<div class="double">Double points for ${esc(and(who.map(p=>p.name)))}</div>`:''}
+<h2 id="q" tabindex="-1">${r.shown?`${esc(q.a)}, ${q.year}`:(all?'W':esc(me.name)+', w')+'hich movie is this?'}</h2>
+<ol id="opts">${r.opts.map((o,k)=>{const ok=o===q.a,cls=r.shown?(ok?' right':' miss'):'',tag=r.shown?(ok?'<em>✓ Right</em>':r.pick===k?'<em>Your pick</em>':''):'',body=`<span>${k+1}</span>${esc(o)}${tag}`;
+return `<li>${all||r.shown?`<div class="plank${cls}">${body}</div>`:`<button class="plank" id="op-${k}" data-pick="${k}">${body}</button>`}</li>`}).join('')}</ol>
+${r.shown?`<p class="fact" role="status">${all?'':r.right.length?`<b>+${pts(me,r)} for ${esc(me.name)}.</b> `:'<b>Not this time.</b> '}${esc(q.f)}</p>`:r.hint?`<p class="fact" role="status"><b>Hint:</b> ${q.year}. ${esc(q.hint)}</p>`:''}
+${S.mode==='phones'&&!r.shown?`<p class="fact" role="status">${esc(waiting(r))}</p>`:''}
+${r.shown&&all?`<b id="wh">Who got it right?</b><div class="who" role="group" aria-labelledby="wh">${S.players.map(p=>{const on=r.right.includes(p.id);return `<button id="who-${p.id}" data-who="${p.id}" aria-pressed="${on}">${on?'✓ ':''}${esc(p.name)}${on?' +'+pts(p,r):''}</button>`}).join('')}</div>`:''}
+<div class="acts">${r.shown?`<button class="go" id="next">${S.i+1<S.rounds.length?'Next poster':'See who won'}</button>`:all?'<button class="go" id="reveal">Reveal the answer</button>':''}
+${r.shown||r.hint?'':'<button class="plain" id="hint">Show a hint</button>'}${r.shown&&!all?'<button class="plain" id="undo">Undo answer</button>':''}${r.shown?'':'<button class="plain" id="skip">Swap poster</button>'}${S.i?'<button class="plain" id="back">Previous</button>':''}<button class="plain" id="end">End show</button></div>${row()}</div></div>`},
+
+end:()=>{const rows=S.players.map(p=>{const n={};S.rounds.forEach(r=>{if(r.right.includes(p.id))n[Q[r.q].c]=(n[Q[r.q].c]||0)+1});
+  const best=Object.entries(n).sort((a,b)=>b[1]-a[1])[0];return{p,s:score(p),best:best&&BANK[best[0]].name,hits:Object.values(n).reduce((a,b)=>a+b,0)}}).sort((a,b)=>b.s-a.s);
+  const top=rows[0].s,w=rows.filter(r=>r.s===top).map(r=>r.p.name),done=S.rounds.at(-1).shown;
+return `<h2 class="win" id="q" tabindex="-1">${!top?'Nobody touched the popcorn':w.length>1?'It’s a tie: '+esc(and(w)):'Best in show: '+esc(w[0])}</h2>
+<ol id="board">${rows.map(r=>`<li>${bucket(r.p,r.s)}<div><b>${esc(r.p.name)}</b>${r.hits} right${r.best?`. Strongest set: ${r.best}`:''}</div><strong>${r.s}</strong></li>`).join('')}</ol>
+<div class="acts"><button class="go" id="again">Play again</button><button class="plain" id="home">Change players or settings</button><button class="plain" id="resume">${done?'Fix the last answer':'Back to the show'}</button></div>`}
+};
+
+function clock(){
+  clearInterval(tick);const r=S.rounds[S.i];
+  if(S.screen!=='play'||!S.timer||r.shown||loading(r))return;
+  if(!left)left=Date.now()+S.timer*1000;
+  const step=()=>{const f=Math.max(0,(left-Date.now())/(S.timer*1000)),b=document.querySelector('#time b');if(!b)return clearInterval(tick);
+    b.style.width=f*100+'%';if(!f){clearInterval(tick);if(S.mode==='phones'){reveal();return draw()}$('up').textContent=S.mode==='all'?'Time’s up. Fingers in the air!':'Time’s up. Lock in an answer!'}};
+  step();tick=setInterval(step,200);
+}
+function draw(move){
+  const f=document.activeElement?.id;
+  if(move)left=shownAt=0;
+  if(S.screen==='play'){fetchPoster(S.i);fetchPoster(S.i+1)}
+  $('hero').hidden=S.screen!=='home';$('main').innerHTML=VIEWS[S.screen]();clock();save();hostNet();push();
+  if(move==='top'){scrollTo(0,0);$('q')?.focus({preventScroll:true})}else if(f)($(f)||$('next')||$('reveal'))?.focus({preventScroll:true});
+}
+draw.quiet=()=>{$('main').innerHTML=VIEWS[S.screen]()};
+const go=(screen,i=S.i)=>{S.screen=screen;S.i=i;if(screen==='play')see();draw('top')};
+const begin=()=>{S.players.forEach((p,k)=>p.name=p.name.trim()||'Player '+(k+1));S.rounds=deal();go('play',0)};
+const mate=id=>S.players.find(p=>p.id===+id);
+const nextAnimal=from=>{for(let k=1;k<=6;k++){const a=(from+k)%6;if(!S.players.some(p=>p.a===a))return a}return from};
+
+const enter=()=>S.mode==='phones'?go('lobby',0):begin();
+
+/* PHONES. The big screen is the host and keeps the score. Each phone connects straight to it (WebRTC);
+   PeerJS's free public server only introduces them. Every message to a phone is the whole of what it should show. */
+const NET={peer:null,ok:false,loading:false,status:'Getting the code ready…',conns:new Map()};
+const rand=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+const joinURL=()=>location.origin+location.pathname+'#join-'+S.room;
+const lib=(src,name)=>window[name]?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
+const qr=text=>{const q=qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount();let d='';
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+4} ${y+4}h1v1h-1z`;
+  return `<svg class="qr" viewBox="0 0 ${n+8} ${n+8}" shape-rendering="crispEdges" role="img" aria-label="QR code to join the game"><path d="${d}" fill="#000"/></svg>`};
+const holder=id=>[...NET.conns.keys()].find(t=>S.phones[t]===id);
+const owned=id=>Object.values(S.phones).includes(id);
+const waiting=r=>{const w=S.players.filter(p=>holder(p.id)&&!(p.id in (r.picks||{}))).map(p=>p.name),out=S.players.filter(p=>!holder(p.id)).map(p=>p.name);
+  return (w.length?'Waiting for '+and(w)+'.':'Every phone has answered.')+(out.length?' '+and(out)+(out.length>1?', call out your answers.':', call out your answer.'):'')};
+const reveal=()=>{const r=S.rounds[S.i];if(r.shown)return;r.shown=true;const k=r.opts.indexOf(Q[r.q].a);
+  if(S.mode==='phones')r.right=S.players.filter(p=>r.picks?.[p.id]===k).map(p=>p.id)};
+const update=()=>S.screen==='home'?push():draw();
+
+function hostNet(){
+  if(S.mode!=='phones'){const p=NET.peer;NET.peer=null;NET.ok=false;NET.conns.clear();p?.destroy();return}
+  if(!CAN||NET.peer||NET.loading||S.screen==='home')return;
+  if(!S.room){S.room=rand(8);save()}
+  NET.loading=true;
+  Promise.all([lib('../family-trivia/peerjs.min.js','Peer'),lib('../family-trivia/qrcode.js','qrcode')]).then(openRoom).catch(()=>retryRoom()).finally(()=>NET.loading=false);
+}
+function retryRoom(){NET.status='Can’t reach the joining service. Check the internet connection. Trying again…';if(S.screen==='lobby'&&!NET.ok)draw.quiet();setTimeout(hostNet,3000)}
+function openRoom(){
+  const p=NET.peer=new Peer('poster-'+S.room,window.PEER_OPTIONS||{});
+  p.on('open',()=>{NET.ok=true;if(S.screen==='lobby')draw()});
+  p.on('connection',c=>{c.on('data',m=>hear(c,m));c.on('close',()=>lose(c))});
+  p.on('disconnected',()=>setTimeout(()=>{if(NET.peer===p&&!p.destroyed&&p.disconnected)p.reconnect()},2000));
+  p.on('error',()=>{});
+  p.on('close',()=>{if(NET.peer===p){NET.peer=null;NET.ok=false;retryRoom()}});
+}
+function lose(c){if(NET.conns.get(c.token)===c){NET.conns.delete(c.token);update()}}
+setInterval(()=>{for(const c of [...NET.conns.values()])if(Date.now()-c.seen>12000){c.close();lose(c)}},3000);
+
+function hear(c,m){ /* phones are untrusted: check everything */
+  if(!m||typeof m!=='object')return;c.seen=Date.now();
+  if(m.t==='hello'){if(typeof m.token!=='string'||!/^[a-z0-9]{12,40}$/.test(m.token))return;
+    const old=NET.conns.get(m.token);c.token=m.token;NET.conns.set(m.token,c);if(old&&old!==c)old.close();return update()}
+  if(!c.token||NET.conns.get(c.token)!==c)return;
+  if(m.t==='ping')return void c.send({t:'pong'});
+  if(S.screen==='home')return;
+  const mine=S.phones[c.token];
+  if(m.t==='claim'){if(!mate(m.id)||holder(+m.id))return;for(const t in S.phones)if(S.phones[t]===+m.id)delete S.phones[t];S.phones[c.token]=+m.id}
+  else if(m.t==='new'){const name=typeof m.name==='string'?m.name.trim().slice(0,10):'';if(!name||S.players.length>5||mine)return;
+    const id=Math.max(...S.players.map(p=>p.id))+1;S.players.push({id,name,a:nextAnimal(5),era:m.era==='then'?'then':'now'});S.phones[c.token]=id}
+  else if(m.t==='leave')delete S.phones[c.token];
+  else if(m.t==='pick'){const r=S.rounds[S.i];if(S.screen!=='play'||!mate(mine)||r.shown||m.q!==r.q||!Number.isInteger(m.k)||!(m.k in r.opts))return;
+    (r.picks||={})[mine]=m.k;
+    if(S.players.every(p=>holder(p.id)?p.id in r.picks:owned(p.id)))reveal()}
+  else return;
+  draw();
+}
+function push(){for(const [t,c] of NET.conns)if(c.open)c.send(view(t))}
+function view(t){
+  const p=mate(S.phones[t]),v={t:'state',screen:S.screen,full:S.players.length>5,you:p?{...p,score:score(p)}:null,crew:S.players.map(x=>({id:x.id,name:x.name,a:x.a,free:!holder(x.id)}))};
+  if(S.screen==='play'){const r=S.rounds[S.i],q=Q[r.q];
+    Object.assign(v,{q:r.q,opts:r.opts,n:S.i+1,of:S.rounds.length,cat:BANK[q.c].name,shown:r.shown,hint:r.hint?q.year+'. '+q.hint:'',pick:p?r.picks?.[p.id]??null:null,dbl:!!(p&&q.era&&q.era!==p.era)});
+    if(r.shown)Object.assign(v,{a:q.a,year:q.year,f:q.f,got:p?pts(p,r):0})}
+  if(S.screen==='end'){const sc=S.players.map(score),top=Math.max(...sc);
+    Object.assign(v,{place:p?1+sc.filter(x=>x>score(p)).length:0,win:S.players.filter((x,k)=>sc[k]===top).map(x=>x.name)})}
+  return v;
+}
+
+/* What a phone shows after scanning. It keeps nothing but a random token, so it can find its player again after a dropped connection. */
+function phone(room){
+  document.body.className='phone';let tok='',peer,c,last=0,st=null,seen='',shownQ='',name='',era='now';
+  try{tok=localStorage.getItem('poster-phone')||''}catch{}
+  if(!/^[a-z0-9]{12,40}$/.test(tok)){tok=rand(20);try{localStorage.setItem('poster-phone',tok)}catch{}}
+  const say=(h,t)=>$('main').innerHTML=`<h1 class="big">${h}</h1><p class="fact" role="status">${t}</p>`;
+  const send=m=>c?.open&&c.send(m);
+  const connect=()=>{last=Date.now();const old=peer;peer=null;old?.destroy();
+    const p=peer=new Peer(window.PEER_OPTIONS||{});p.on('error',()=>{});
+    p.on('open',()=>{if(peer!==p)return;const k=c=p.connect('poster-'+room,{reliable:true,serialization:'json'});
+      k.on('open',()=>k.send({t:'hello',token:tok}));
+      k.on('data',m=>{if(k!==c)return;last=Date.now();if(m.t==='state'){st=m;show()}});
+      k.on('close',()=>setTimeout(()=>{if(k===c&&peer===p)lost()},1200))})};
+  const lost=()=>{seen='';say('Reconnecting','Keep this page open. Is the big screen still showing the game?');connect()};
+  const show=()=>{const key=JSON.stringify(st);if(key===seen)return;seen=key;const f=document.activeElement?.id,y=st.you;
+    const me=y?`<div class="me">${bucket(y,y.score)}${esc(y.name)}<span>${y.score} ${y.score===1?'point':'points'}</span></div>`:'';let h;
+    if(!y)h=st.screen==='home'?'<h1 class="big">Almost ready</h1><p class="fact">The game is still being set up on the big screen.</p>':
+      `<h1 class="big">Who are you?</h1><div class="pickme">${st.crew.map(p=>`<button id="cl-${p.id}" data-claim="${p.id}" ${p.free?'':'disabled'}>${bucket(p,null)}${esc(p.name)}${p.free?'':'<small>Joined</small>'}</button>`).join('')}</div>
+      ${st.full?'':`<div class="panel"><h2>Not on the list?</h2><p><label for="nn">Your name</label><input id="nn" maxlength="10" autocomplete="off" value="${esc(name)}"></p><p><label for="ne">Grew up in</label><select id="ne"><option value="then" ${era==='then'?'selected':''}>the 70s and 80s</option><option value="now" ${era==='now'?'selected':''}>the 2000s or later</option></select></p><button class="go" id="nj">Join the show</button></div>`}`;
+    else if(st.screen==='play')h=me+`<div class="meta" style="margin-top:14px"><span>${esc(st.cat)}</span><span>${st.n} of ${st.of}</span></div>${st.dbl?'<div class="double">Double points for you</div>':''}<h1 id="q">${st.shown?esc(st.a)+', '+esc(st.year):'Which movie is this?'}</h1>
+      <ol id="opts">${st.opts.map((o,k)=>{const ok=o===st.a,my=k===st.pick;return `<li><button class="plank${st.shown?(ok?' right':' miss'):''}${my?' mine':''}" id="op-${k}" data-k="${k}" aria-pressed="${my}" ${st.shown?'disabled':''}><span>${k+1}</span>${esc(o)}${st.shown&&ok?'<em>✓ Right</em>':my?'<em>Your pick</em>':''}</button></li>`}).join('')}</ol>
+      <p class="fact" role="status">${st.shown?`<b>${st.got?'+'+st.got+(st.got>1?' points.':' point.'):st.pick===null?'No answer this time.':'Not this time.'}</b> ${esc(st.f)}`:st.hint?`<b>Hint:</b> ${esc(st.hint)}`:st.pick===null?'Look at the big screen, then tap your answer.':'Got it. You can change it until the answer is revealed.'}</p>`;
+    else if(st.screen==='end')h=me+`<h1 class="big" style="margin-top:22px">${st.win.includes(y.name)&&st.place===1?(st.win.length>1?'You tied for first':'You won the show'):'You finished '+['','first','second','third','fourth','fifth','sixth'][st.place]}</h1><p class="fact">${st.place===1&&st.win.length<2?'Bragging rights are yours.':'Best in show: '+esc(and(st.win))+'.'} Stay here if you’re playing again.</p>`;
+    else h=me+`<h1 class="big" style="margin-top:22px">You’re in</h1><p class="fact">Watch the big screen. Your choices show up here when the show starts.</p><button class="plain" id="nl">That’s not me</button>`;
+    $('main').innerHTML=h;if(st.q!==shownQ){shownQ=st.q;scrollTo(0,0)}else if(f)$(f)?.focus({preventScroll:true})};
+  document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
+    if(d.claim)send({t:'claim',id:+d.claim});else if(b.id==='nl')send({t:'leave'});
+    else if(b.id==='nj'){if(name.trim())send({t:'new',name,era});else $('nn').focus()}
+    else if(d.k&&!st.shown){send({t:'pick',q:st.q,k:+d.k});}});
+  document.addEventListener('input',e=>{if(e.target.id==='nn')name=e.target.value;if(e.target.id==='ne')era=e.target.value});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&peer&&Date.now()-last>5000)lost()});
+  say('Joining the show','One moment…');
+  const boot=()=>lib('../family-trivia/peerjs.min.js','Peer').then(()=>{connect();setInterval(()=>{if(document.hidden)return;if(Date.now()-last>10000)lost();else send({t:'ping'})},3000)}).catch(()=>{say('No connection','Check your internet. Trying again…');setTimeout(boot,3000)});
+  boot();
+}
+
+const CLICK={
+
+start:enter,start2:enter,launch:begin,again:begin,
+add(){S.players.push({id:Math.max(...S.players.map(p=>p.id))+1,name:'Player '+(S.players.length+1),a:nextAnimal(5),era:'now'});draw()},
+reveal(){reveal();draw()},
+hint(){S.rounds[S.i].hint=true;draw()},
+next(){S.i+1<S.rounds.length?go('play',S.i+1):go('end')},
+back(){go('play',S.i-1)},
+undo(){Object.assign(S.rounds[S.i],{shown:false,pick:null,right:[]});draw(1)},
+skip(){const used=new Set(S.rounds.map(r=>r.q)),c=Q[S.rounds[S.i].q].c;let q=pickFrom(c,used);
+  for(const o of shuffle(S.cats))q=q||pickFrom(o,used);
+  if(q){S.rounds[S.i]=makeRound(q);go('play')}else $('skip').textContent='No spare posters left'},
+end(){go('end')},home(){S.rounds=[];go('home',0)},resume(){go('play')}
+};
+const JOIN=CAN&&/^#join-([a-z0-9]{4,20})$/.exec(location.hash);
+if(!JOIN){
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(CLICK[b.id])return CLICK[b.id]();
+  if(d.pick){const r=S.rounds[S.i],p=S.players[S.i%S.players.length];r.pick=+d.pick;r.shown=true;r.right=r.opts[r.pick]===Q[r.q].a?[p.id]:[]}
+  else if(d.who){const r=S.rounds[S.i],id=+d.who;r.right=r.right.includes(id)?r.right.filter(x=>x!==id):[...r.right,id]}
+  else if(d.animal){const p=mate(d.animal);p.a=nextAnimal(p.a)}
+  else if(d.drop){S.players=S.players.filter(p=>p.id!==+d.drop);for(const t in S.phones)if(S.phones[t]===+d.drop)delete S.phones[t]}
+  else if(d.set==='cats'){const on=S.cats.includes(d.v);if(on&&S.cats.length===1)return;S.cats=on?S.cats.filter(c=>c!==d.v):[...S.cats,d.v]}
+  else if(d.set)S[d.set]=['len','timer'].includes(d.set)?+d.v:d.v;
+  else return;
+  draw()});
+document.addEventListener('input',e=>{const d=e.target.dataset;if(d.name){mate(d.name).name=e.target.value;save()}});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(d.era){mate(d.era).era=e.target.value;save()}
+  if(e.target.id==='tk'){TM.key=e.target.value.trim();try{localStorage.setItem('poster-tmdb-key',TM.key)}catch{}checkKey()}});
+}
+const start=data=>{let old=data&&data.v?data:null;
+  if(!old)try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(old&&old.v===1){S={...fresh(),...old};S.cats=S.cats.filter(c=>BANK[c]);if(!S.cats.length)S.cats=[...CATS];
+    if(S.mode==='phones'&&!CAN)Object.assign(S,{mode:'all',screen:S.screen==='lobby'?'home':S.screen});
+    if(S.rounds.some(r=>!Q[r.q]||!r.opts.includes(Q[r.q].a))||(!['home','lobby'].includes(S.screen)&&!S.rounds[S.i]))Object.assign(S,{screen:'home',rounds:[],i:0})}
+  $('wall').innerHTML=shuffle(Object.values(Q)).slice(0,9).map(m=>`<svg viewBox="0 0 200 270">${m.art}</svg>`).join('');
+  draw()};
+const hot=window.claude?.hot;
+addEventListener('hashchange',()=>{if(CAN)location.reload()});
+if(JOIN){$('hero').hidden=true;phone(JOIN[1])}
+else{hot?.snapshot?.(()=>S);hot?.ready?hot.ready(start):start(hot?.data)}
+}
+</script>
+</body>
+</html>
